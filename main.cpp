@@ -17,7 +17,7 @@ int main(int argc, char* argv[]) {
     }
 
     AuthController* ctrl = AuthController::getInstance();
-    ctrl->registerClient("AMADOU", "Gafar", "clerck@gmail.com", "mz-01", "+221 78 521 27 58","pass");
+    //ctrl->registerClient("AMADOU", "Gafar", "clerck@gmail.com", "mz-01", "+221 78 521 27 58","pass");
     FenetreConnexion fenetre(ctrl);
     fenetre.show();
 

@@ -23,7 +23,8 @@ FenetreConnexion::FenetreConnexion(AuthController* controller, QWidget* parent)
 
 void FenetreConnexion::construireInterface() {
     setWindowTitle("BankVision — Connexion");
-    setFixedSize(420, 500);
+    setMinimumSize(380, 480);
+    resize(420, 500);
 
     // Widget central — Qt exige un widget central pour QMainWindow
     QWidget* widgetCentral = new QWidget(this);
