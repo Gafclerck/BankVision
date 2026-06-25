@@ -1,0 +1,7 @@
+build/
+*.o
+*.obj
+*.db
+CMakeCache.txt
+CMakeFiles/
+*.user

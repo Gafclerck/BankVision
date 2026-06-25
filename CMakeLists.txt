@@ -1,0 +1,57 @@
+cmake_minimum_required(VERSION 3.16)
+project(BankVision VERSION 0.1 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTORCC ON)
+
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Core Sql)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Core Sql)
+
+set(MODELES
+    models/Client.h
+    models/Client.cpp
+    models/CompteBancaire.h
+    models/CompteBancaire.cpp
+    models/Transaction.h
+    models/Transaction.cpp
+)
+
+set(DATA
+    data/DataManager.h
+    data/DataManager.cpp
+)
+
+set(CONTROLLERS
+    controllers/AuthController.h
+    controllers/AuthController.cpp
+)
+
+set(VIEWS
+    views/FenetreConnexion.h
+    views/FenetreConnexion.cpp
+    views/FenetreTableauBord.h
+    views/FenetreTableauBord.cpp
+)
+
+qt_add_executable(BankVision
+    MANUAL_FINALIZATION
+    main.cpp
+    ${MODELES}
+    ${DATA}
+    ${CONTROLLERS}
+    ${VIEWS}
+)
+
+target_link_libraries(BankVision PRIVATE
+    Qt${QT_VERSION_MAJOR}::Widgets
+    Qt${QT_VERSION_MAJOR}::Core
+    Qt${QT_VERSION_MAJOR}::Sql
+)
+
+if(QT_VERSION_MAJOR EQUAL 6)
+    qt_finalize_executable(BankVision)
+endif()
