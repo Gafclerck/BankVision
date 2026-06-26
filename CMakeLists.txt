@@ -28,6 +28,8 @@ set(DATA
 set(CONTROLLERS
     controllers/AuthController.h
     controllers/AuthController.cpp
+    controllers/CompteController.h
+    controllers/CompteController.cpp
 )
 
 set(VIEWS
@@ -35,11 +37,14 @@ set(VIEWS
     views/FenetreConnexion.cpp
     views/FenetreTableauBord.h
     views/FenetreTableauBord.cpp
+    views/DialogueCreerCompte.h
+    views/DialogueCreerCompte.cpp
 )
 
 qt_add_executable(BankVision
     MANUAL_FINALIZATION
     main.cpp
+    resources.qrc
     ${MODELES}
     ${DATA}
     ${CONTROLLERS}

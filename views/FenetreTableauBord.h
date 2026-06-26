@@ -7,6 +7,7 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include "../controllers/AuthController.h"
+#include "../controllers/CompteController.h"
 #include "../models/CompteBancaire.h"
 
 class FenetreTableauBord : public QMainWindow {
@@ -22,6 +23,7 @@ private slots:
     void afficherStatistiques();
     void onDeconnexion();
     void onExportCSV();
+    void onNouveauCompte();
 
 private:
     AuthController* authController;
@@ -50,20 +52,25 @@ private:
     QWidget* pageStatistiques;
 
     // --- Widgets du Dashboard ---
-    QWidget*       zoneComptes;   // affiche les cartes de comptes
+    QWidget*       zoneComptes;
     QTableWidget*  tableTransactions;
     QPushButton*   btnExportCSV;
+
+    // --- Widgets de la page Comptes ---
+    QWidget*       zoneComptesPage;
+    QPushButton*   btnNouveauCompte;
 
     // --- Construction ---
     void construireInterface();
     void construireNavigation();
     void construireDashboard();
+    void construirePageComptes();
     void construirePageVide(QWidget* page, const QString& titre);
-    void appliquerStyle();
 
     // --- Chargement des données ---
     void chargerComptes();
     void chargerTransactions(const QString& iban);
+    void rafraichirPageComptes();
 
     // --- Helpers visuels ---
     QWidget* creerCarteCompte(const CompteBancaire& compte);

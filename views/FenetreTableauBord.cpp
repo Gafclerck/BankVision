@@ -1,5 +1,8 @@
 #include "FenetreTableauBord.h"
+#include "DialogueCreerCompte.h"
 #include "../data/DataManager.h"
+#include <QScrollArea>
+#include <QHeaderView>
 #include <QScrollArea>
 #include <QFileDialog>
 #include <QTextStream>
@@ -16,7 +19,6 @@ FenetreTableauBord::FenetreTableauBord(AuthController* controller, QWidget* pare
     : QMainWindow(parent), authController(controller)
 {
     construireInterface();
-    appliquerStyle();
     chargerComptes();
 
     // Centrer la fenêtre
@@ -50,7 +52,7 @@ void FenetreTableauBord::construireInterface() {
     pageStatistiques = new QWidget();
 
     construireDashboard();
-    construirePageVide(pageComptes,      "Gestion des Comptes");
+    construirePageComptes();
     construirePageVide(pageOperations,   "Opérations Bancaires");
     construirePageVide(pageStatistiques, "Statistiques");
 
@@ -171,7 +173,99 @@ void FenetreTableauBord::construireDashboard() {
     connect(btnExportCSV, &QPushButton::clicked, this, &FenetreTableauBord::onExportCSV);
 }
 
-void FenetreTableauBord::construirePageVide(QWidget* page, const QString& titre) {
+void FenetreTableauBord::construirePageComptes() {
+    QVBoxLayout* layout = new QVBoxLayout(pageComptes);
+    layout->setContentsMargins(30, 30, 30, 20);
+    layout->setSpacing(20);
+
+    // En-tête : titre + bouton nouveau compte
+    QHBoxLayout* entete = new QHBoxLayout();
+    QLabel* titre = new QLabel("Mes Comptes", pageComptes);
+    titre->setObjectName("titrePage");
+    entete->addWidget(titre);
+    entete->addStretch();
+
+    btnNouveauCompte = new QPushButton("+ Nouveau compte", pageComptes);
+    btnNouveauCompte->setObjectName("boutonPrimaire");
+    btnNouveauCompte->setFixedHeight(36);
+    entete->addWidget(btnNouveauCompte);
+    layout->addLayout(entete);
+
+    // Zone scrollable des cartes
+    QScrollArea* scroll = new QScrollArea();
+    scroll->setWidgetResizable(true);
+    scroll->setObjectName("scrollComptes");
+
+    zoneComptesPage = new QWidget();
+    zoneComptesPage->setObjectName("zoneComptes");
+    new QHBoxLayout(zoneComptesPage);
+    scroll->setWidget(zoneComptesPage);
+    layout->addWidget(scroll, 1);
+
+    connect(btnNouveauCompte, &QPushButton::clicked,
+            this, &FenetreTableauBord::onNouveauCompte);
+}
+
+void FenetreTableauBord::rafraichirPageComptes() {
+    // Vider la zone
+    QLayout* l = zoneComptesPage->layout();
+    QLayoutItem* item;
+    while ((item = l->takeAt(0)) != nullptr) {
+        delete item->widget();
+        delete item;
+    }
+
+    int idClient = authController->getCurrentUser().getId();
+    QVector<CompteBancaire> comptes =
+        CompteController::getInstance()->getComptes(idClient);
+
+    if (comptes.isEmpty()) {
+        QLabel* vide = new QLabel(
+            "Aucun compte.\nCliquez sur \"+ Nouveau compte\" pour en créer un.",
+            zoneComptesPage);
+        vide->setAlignment(Qt::AlignCenter);
+        vide->setObjectName("placeholder");
+        l->addWidget(vide);
+        return;
+    }
+
+    for (const CompteBancaire& c : comptes)
+        l->addWidget(creerCarteCompte(c));
+
+    // Empêche les cartes de s'étirer
+    static_cast<QHBoxLayout*>(l)->addStretch();
+}
+
+void FenetreTableauBord::onNouveauCompte() {
+    DialogueCreerCompte dialogue(this);
+    if (dialogue.exec() != QDialog::Accepted) return;
+
+    TypeCompte type = dialogue.getTypeChoisi();
+    const Client& client = authController->getCurrentUser();
+
+    ResultatCompte res = CompteController::getInstance()->creerCompte(client, type);
+
+    switch (res) {
+        case ResultatCompte::Succes:
+            rafraichirPageComptes();
+            chargerComptes();   // rafraîchit aussi le dashboard
+            break;
+        case ResultatCompte::TypeDejaExistant:
+            QMessageBox::warning(this, "Compte existant",
+                "Vous avez déjà un compte de ce type.");
+            break;
+        case ResultatCompte::LimiteAtteinte:
+            QMessageBox::warning(this, "Limite atteinte",
+                "Vous ne pouvez pas avoir plus de 3 comptes.");
+            break;
+        case ResultatCompte::ErreurBase:
+            QMessageBox::critical(this, "Erreur",
+                "Impossible de créer le compte. Réessayez.");
+            break;
+    }
+}
+
+void FenetreTableauBord::construirePageVide(QWidget* page, const QString& titre){
     QVBoxLayout* layout = new QVBoxLayout(page);
     layout->setContentsMargins(30, 30, 30, 20);
 
@@ -183,115 +277,6 @@ void FenetreTableauBord::construirePageVide(QWidget* page, const QString& titre)
     labelPlaceholder->setObjectName("placeholder");
     labelPlaceholder->setAlignment(Qt::AlignCenter);
     layout->addWidget(labelPlaceholder, 1);
-}
-
-// ─── Style ────────────────────────────────────────────────────────────────────
-
-void FenetreTableauBord::appliquerStyle() {
-    setStyleSheet(R"(
-        QMainWindow, QWidget {
-            background-color: #0d1b2a;
-            color: #e0e0e0;
-        }
-        #panneauNav {
-            background-color: #0a1628;
-            border-right: 1px solid #1e3a5f;
-        }
-        #labelNomClient {
-            color: #4fc3f7;
-            font-size: 14px;
-            font-weight: bold;
-            padding: 10px 0;
-        }
-        #separateur {
-            color: #1e3a5f;
-        }
-        #btnNav {
-            background-color: transparent;
-            color: #b0bec5;
-            border: none;
-            border-radius: 8px;
-            text-align: left;
-            padding-left: 12px;
-            font-size: 14px;
-        }
-        #btnNav:hover {
-            background-color: #1b2a3b;
-            color: #e0e0e0;
-        }
-        #btnNav[actif="true"] {
-            background-color: #1e3a5f;
-            color: #4fc3f7;
-            font-weight: bold;
-        }
-        #btnDeconnexion {
-            background-color: transparent;
-            color: #ef5350;
-            border: 1px solid #ef5350;
-            border-radius: 8px;
-            text-align: left;
-            padding-left: 12px;
-            font-size: 14px;
-        }
-        #btnDeconnexion:hover {
-            background-color: #ef5350;
-            color: white;
-        }
-        #titrePage {
-            font-size: 22px;
-            font-weight: bold;
-            color: #4fc3f7;
-        }
-        #sousTitre {
-            font-size: 16px;
-            color: #90caf9;
-        }
-        #placeholder {
-            font-size: 16px;
-            color: #546e7a;
-        }
-        QTableWidget {
-            background-color: #0a1628;
-            border: 1px solid #1e3a5f;
-            border-radius: 8px;
-            gridline-color: #1e3a5f;
-        }
-        QTableWidget::item {
-            padding: 6px;
-        }
-        QTableWidget::item:selected {
-            background-color: #1e3a5f;
-        }
-        QHeaderView::section {
-            background-color: #1b2a3b;
-            color: #90caf9;
-            padding: 8px;
-            border: none;
-            font-weight: bold;
-        }
-        QTableWidget::item:alternate {
-            background-color: #0f2035;
-        }
-        #btnExport {
-            background-color: #1e3a5f;
-            color: #4fc3f7;
-            border: 1px solid #4fc3f7;
-            border-radius: 6px;
-            padding: 8px;
-            font-size: 13px;
-        }
-        #btnExport:hover {
-            background-color: #4fc3f7;
-            color: #0d1b2a;
-        }
-        #scrollComptes {
-            border: none;
-            background-color: transparent;
-        }
-        #zoneComptes {
-            background-color: transparent;
-        }
-    )");
 }
 
 // ─── Chargement des données ───────────────────────────────────────────────────
@@ -416,6 +401,7 @@ void FenetreTableauBord::afficherDashboard() {
 void FenetreTableauBord::afficherComptes() {
     stackedWidget->setCurrentWidget(pageComptes);
     mettreAJourBoutonActif(btnComptes);
+    rafraichirPageComptes();
 }
 
 void FenetreTableauBord::afficherOperations() {

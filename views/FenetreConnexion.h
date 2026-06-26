@@ -45,7 +45,6 @@ private:
 
     // --- Méthodes privées de construction de l'interface ---
     void construireInterface();
-    void appliquerStyle();
     void afficherErreur(const QString& message);
     void afficherAnimation(bool visible);
 };

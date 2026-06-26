@@ -13,7 +13,6 @@ FenetreConnexion::FenetreConnexion(AuthController* controller, QWidget* parent)
     // Inverser cet ordre causerait des bugs visuels (style appliqué sur
     // des widgets qui n'existent pas encore).
     construireInterface();
-    appliquerStyle();
 
     // Centrer la fenêtre à l'écran
     QScreen* ecran = QApplication::primaryScreen();
@@ -101,54 +100,6 @@ void FenetreConnexion::construireInterface() {
     // à cliquer le bouton avec la souris)
     connect(champMotDePasse, &QLineEdit::returnPressed,
             this, &FenetreConnexion::onBoutonConnexionClique);
-}
-
-void FenetreConnexion::appliquerStyle() {
-    // Fond bleu nuit demandé par le cahier des charges (section 6.2.1)
-    setStyleSheet(R"(
-        QMainWindow, QWidget {
-            background-color: #0d1b2a;
-        }
-        QLabel {
-            color: #e0e0e0;
-            font-size: 14px;
-        }
-        #labelTitre {
-            color: #4fc3f7;
-            font-size: 28px;
-            font-weight: bold;
-            letter-spacing: 2px;
-        }
-        #champSaisie {
-            background-color: #1b2a3b;
-            color: #e0e0e0;
-            border: 1px solid #4fc3f7;
-            border-radius: 8px;
-            padding: 10px;
-            font-size: 14px;
-        }
-        #champSaisie:focus {
-            border: 2px solid #4fc3f7;
-        }
-        #boutonConnexion {
-            background-color: #4fc3f7;
-            color: #0d1b2a;
-            border: none;
-            border-radius: 8px;
-            font-size: 15px;
-            font-weight: bold;
-        }
-        #boutonConnexion:hover {
-            background-color: #81d4fa;
-        }
-        #boutonConnexion:pressed {
-            background-color: #0288d1;
-        }
-        #labelErreur {
-            color: #ef5350;
-            font-size: 13px;
-        }
-    )");
 }
 
 void FenetreConnexion::afficherErreur(const QString& message) {
