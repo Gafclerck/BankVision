@@ -1,5 +1,6 @@
 #include "FenetreTableauBord.h"
 #include "DialogueCreerCompte.h"
+#include "PageOperations.h"
 #include "../data/DataManager.h"
 #include <QScrollArea>
 #include <QHeaderView>
@@ -53,7 +54,11 @@ void FenetreTableauBord::construireInterface() {
 
     construireDashboard();
     construirePageComptes();
-    construirePageVide(pageOperations,   "Opérations Bancaires");
+
+    // Page Opérations — widget dédié
+    pageOpsWidget = new PageOperations(authController, this);
+    pageOperations = pageOpsWidget;
+
     construirePageVide(pageStatistiques, "Statistiques");
 
     stackedWidget->addWidget(pageDashboard);      // index 0
@@ -265,7 +270,7 @@ void FenetreTableauBord::onNouveauCompte() {
     }
 }
 
-void FenetreTableauBord::construirePageVide(QWidget* page, const QString& titre){
+void FenetreTableauBord::construirePageVide(QWidget* page, const QString& titre) {
     QVBoxLayout* layout = new QVBoxLayout(page);
     layout->setContentsMargins(30, 30, 30, 20);
 
@@ -407,6 +412,7 @@ void FenetreTableauBord::afficherComptes() {
 void FenetreTableauBord::afficherOperations() {
     stackedWidget->setCurrentWidget(pageOperations);
     mettreAJourBoutonActif(btnOperations);
+    if (pageOpsWidget) pageOpsWidget->rafraichir();
 }
 
 void FenetreTableauBord::afficherStatistiques() {

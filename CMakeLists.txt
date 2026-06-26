@@ -30,6 +30,8 @@ set(CONTROLLERS
     controllers/AuthController.cpp
     controllers/CompteController.h
     controllers/CompteController.cpp
+    controllers/OperationController.h
+    controllers/OperationController.cpp
 )
 
 set(VIEWS
@@ -39,6 +41,8 @@ set(VIEWS
     views/FenetreTableauBord.cpp
     views/DialogueCreerCompte.h
     views/DialogueCreerCompte.cpp
+    views/PageOperations.h
+    views/PageOperations.cpp
 )
 
 qt_add_executable(BankVision

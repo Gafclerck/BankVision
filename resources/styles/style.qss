@@ -307,6 +307,86 @@ QMessageBox QPushButton {
     border: none;
 }
 
+/* ─── Onglets (QTabWidget) ─────────────────────────────────────── */
+QTabWidget::pane {
+    border: 1px solid #1a3050;
+    border-radius: 8px;
+    background-color: #081420;
+}
+QTabBar::tab {
+    background-color: #0d1b2a;
+    color: #8aa8c4;
+    border: 1px solid #1a3050;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    padding: 8px 20px;
+    font-size: 13px;
+}
+QTabBar::tab:selected {
+    background-color: #081420;
+    color: #e8edf2;
+    border-color: #1a3050;
+    font-weight: 600;
+}
+QTabBar::tab:hover:!selected {
+    background-color: #112030;
+    color: #c8d6e5;
+}
+
+/* ─── QComboBox ────────────────────────────────────────────────── */
+QComboBox {
+    background-color: #112030;
+    color: #e8edf2;
+    border: 1px solid #1e3a5f;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 13px;
+    min-height: 20px;
+}
+QComboBox:focus {
+    border-color: #4fc3f7;
+}
+QComboBox::drop-down {
+    border: none;
+    width: 24px;
+}
+QComboBox QAbstractItemView {
+    background-color: #112030;
+    color: #e8edf2;
+    border: 1px solid #1e3a5f;
+    selection-background-color: #1a3a5c;
+}
+
+/* ─── QSpinBox / QDoubleSpinBox ────────────────────────────────── */
+QSpinBox, QDoubleSpinBox {
+    background-color: #112030;
+    color: #e8edf2;
+    border: 1px solid #1e3a5f;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 13px;
+}
+QSpinBox:focus, QDoubleSpinBox:focus {
+    border-color: #4fc3f7;
+}
+QSpinBox::up-button, QDoubleSpinBox::up-button,
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    background-color: #1e3a5f;
+    border: none;
+    width: 18px;
+}
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
+    background-color: #254d7a;
+}
+
+/* ─── QFormLayout labels ───────────────────────────────────────── */
+QFormLayout QLabel {
+    color: #8aa8c4;
+    font-size: 12px;
+    font-weight: 500;
+}
+
 /* ─── Placeholder pages vides ──────────────────────────────────── */
 #placeholder {
     font-size: 14px;

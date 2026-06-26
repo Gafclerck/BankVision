@@ -17,6 +17,7 @@ public:
 
     // --- Module Gestion des Comptes ---
     QVector<CompteBancaire> getComptesParClient(int idClient);
+    QVector<CompteBancaire> getTousLesComptes();
     bool insertCompte(const CompteBancaire& compte, int idClient);
     bool updateSolde(const QString& iban, double nouveauSolde);
 

@@ -8,7 +8,9 @@
 #include <QHBoxLayout>
 #include "../controllers/AuthController.h"
 #include "../controllers/CompteController.h"
+#include "../controllers/OperationController.h"
 #include "../models/CompteBancaire.h"
+#include "PageOperations.h"
 
 class FenetreTableauBord : public QMainWindow {
     Q_OBJECT
@@ -59,6 +61,9 @@ private:
     // --- Widgets de la page Comptes ---
     QWidget*       zoneComptesPage;
     QPushButton*   btnNouveauCompte;
+
+    // --- Page Opérations ---
+    PageOperations* pageOpsWidget = nullptr;
 
     // --- Construction ---
     void construireInterface();

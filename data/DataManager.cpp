@@ -142,6 +142,27 @@ bool DataManager::insertClient(const Client& client) {
 
 // ─── Module Gestion des Comptes ───────────────────────────────────────────────
 
+QVector<CompteBancaire> DataManager::getTousLesComptes() {
+    QSqlQuery q(db);
+    q.prepare("SELECT iban, type, solde, statut, id_client FROM comptes");
+
+    QVector<CompteBancaire> comptes;
+    if (!q.exec()) {
+        qWarning() << "getTousLesComptes échoué :" << q.lastError().text();
+        return comptes;
+    }
+    while (q.next()) {
+        CompteBancaire compte(
+            q.value(0).toString(),
+            stringVersTypeCompte(q.value(1).toString()),
+            q.value(2).toDouble()
+        );
+        compte.setIdClient(q.value(4).toInt());
+        comptes.append(compte);
+    }
+    return comptes;
+}
+
 QVector<CompteBancaire> DataManager::getComptesParClient(int idClient) {
     QSqlQuery q(db);
     q.prepare("SELECT iban, type, solde, statut FROM comptes WHERE id_client = ?");
