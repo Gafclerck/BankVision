@@ -1,20 +1,14 @@
-/* ═══════════════════════════════════════════════════════════════
-   BankVision — Feuille de style globale
-   Palette : fond sombre (#0d1b2a), bleu acier (#1e3a5f),
-             accent cyan (#4fc3f7), texte clair (#e8edf2)
-   ═══════════════════════════════════════════════════════════════ */
-
 /* ─── Base ─────────────────────────────────────────────────────── */
 QMainWindow, QWidget, QDialog {
     background-color: #0d1b2a;
     color: #e8edf2;
     font-family: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
-    font-size: 13px;
+    font-size: 15px;
 }
 
 QLabel {
     color: #c8d6e5;
-    font-size: 13px;
+    font-size: 15px;
     background: transparent;
 }
 
@@ -25,7 +19,7 @@ QLineEdit {
     border: 1px solid #1e3a5f;
     border-radius: 6px;
     padding: 9px 12px;
-    font-size: 13px;
+    font-size: 15px;
     selection-background-color: #4fc3f7;
     selection-color: #0d1b2a;
 }
@@ -42,14 +36,14 @@ QLineEdit::placeholder {
     color: #3a5a78;
 }
 
-/* ─── Boutons ──────────────────────────────────────────────────── */
+/* ─── Boutons */
 QPushButton {
     background-color: #1e3a5f;
     color: #e8edf2;
     border: 1px solid #2a5080;
     border-radius: 6px;
     padding: 8px 18px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 500;
 }
 QPushButton:hover {
@@ -70,7 +64,7 @@ QPushButton:disabled {
     background-color: #1565c0;
     color: #ffffff;
     border: none;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
     padding: 10px 20px;
 }
@@ -87,7 +81,7 @@ QPushButton:disabled {
     color: #ef5350;
     border: 1px solid #ef5350;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 15px;
     padding: 8px 12px;
     text-align: left;
 }
@@ -103,14 +97,14 @@ QPushButton:disabled {
     border: 1px solid #1e3a5f;
     border-radius: 6px;
     padding: 7px 14px;
-    font-size: 12px;
+    font-size: 16px;
 }
 #btnExport:hover {
     background-color: #1e3a5f;
     border-color: #4fc3f7;
 }
 
-/* ─── Navigation latérale ──────────────────────────────────────── */
+/* Navigation latérale*/
 #panneauNav {
     background-color: #081420;
     border-right: 1px solid #1a3050;
@@ -120,14 +114,14 @@ QPushButton:disabled {
 
 #labelNomClient {
     color: #e8edf2;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     padding: 8px 4px;
 }
 
 #labelRoleClient {
     color: #4a7090;
-    font-size: 11px;
+    font-size: 15px;
 }
 
 #btnNav {
@@ -137,7 +131,7 @@ QPushButton:disabled {
     border-radius: 6px;
     text-align: left;
     padding: 9px 14px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 400;
 }
 #btnNav:hover {
@@ -161,26 +155,26 @@ QPushButton:disabled {
 
 /* ─── Titres de page ───────────────────────────────────────────── */
 #titrePage {
-    font-size: 20px;
+    font-size: 24px;
     font-weight: 700;
     color: #e8edf2;
     padding-bottom: 4px;
 }
 #sousTitre {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     color: #8aa8c4;
     text-transform: uppercase;
     letter-spacing: 1px;
 }
 #labelTitre {
-    font-size: 26px;
+    font-size: 30px;
     font-weight: 700;
     color: #e8edf2;
     letter-spacing: 1px;
 }
 #labelSousTitrePage {
-    font-size: 12px;
+    font-size: 16px;
     color: #4a7090;
 }
 
@@ -224,7 +218,7 @@ QHeaderView::section {
     padding: 8px 10px;
     border: none;
     border-bottom: 1px solid #1a3050;
-    font-size: 11px;
+    font-size: 15px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -273,7 +267,7 @@ QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
 /* ─── Messages ─────────────────────────────────────────────────── */
 #labelErreur {
     color: #ef5350;
-    font-size: 12px;
+    font-size: 16px;
     padding: 6px 10px;
     background-color: #1a0a0a;
     border: 1px solid #5a1a1a;
@@ -281,7 +275,7 @@ QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
 }
 #labelSucces {
     color: #66bb6a;
-    font-size: 12px;
+    font-size: 16px;
     padding: 6px 10px;
     background-color: #0a1a0a;
     border: 1px solid #1a4a1a;
@@ -294,7 +288,7 @@ QMessageBox {
 }
 QMessageBox QLabel {
     color: #c8d6e5;
-    font-size: 13px;
+    font-size: 15px;
 }
 QMessageBox QPushButton {
     min-width: 80px;
@@ -320,7 +314,7 @@ QTabBar::tab {
     border-bottom: none;
     border-radius: 6px 6px 0 0;
     padding: 8px 20px;
-    font-size: 13px;
+    font-size: 15px;
 }
 QTabBar::tab:selected {
     background-color: #081420;
@@ -340,7 +334,7 @@ QComboBox {
     border: 1px solid #1e3a5f;
     border-radius: 6px;
     padding: 7px 12px;
-    font-size: 13px;
+    font-size: 15px;
     min-height: 20px;
 }
 QComboBox:focus {
@@ -364,7 +358,7 @@ QSpinBox, QDoubleSpinBox {
     border: 1px solid #1e3a5f;
     border-radius: 6px;
     padding: 7px 10px;
-    font-size: 13px;
+    font-size: 15px;
 }
 QSpinBox:focus, QDoubleSpinBox:focus {
     border-color: #4fc3f7;
@@ -383,12 +377,12 @@ QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
 /* ─── QFormLayout labels ───────────────────────────────────────── */
 QFormLayout QLabel {
     color: #8aa8c4;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 500;
 }
 
 /* ─── Placeholder pages vides ──────────────────────────────────── */
 #placeholder {
-    font-size: 14px;
+    font-size: 16px;
     color: #2a4a68;
 }

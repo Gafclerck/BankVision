@@ -361,13 +361,13 @@ QWidget* FenetreTableauBord::creerCarteCompte(const CompteBancaire& compte) {
         case TypeCompte::PROFESSIONNEL: typeStr = "Compte Pro";     break;
     }
     QLabel* labelType = new QLabel(typeStr, carte);
-    labelType->setStyleSheet("color: #90caf9; font-size: 12px;");
+    labelType->setStyleSheet("color: #90caf9; font-size: 18px;");
     layout->addWidget(labelType);
 
     // IBAN abrégé
     QString ibanAbrege = compte.getIBAN().left(8) + "..." + compte.getIBAN().right(4);
     QLabel* labelIban = new QLabel(ibanAbrege, carte);
-    labelIban->setStyleSheet("color: #546e7a; font-size: 11px;");
+    labelIban->setStyleSheet("color: #546e7a; font-size: 18px;");
     layout->addWidget(labelIban);
 
     layout->addStretch();
@@ -376,21 +376,10 @@ QWidget* FenetreTableauBord::creerCarteCompte(const CompteBancaire& compte) {
     double solde = compte.getSolde();
     QLabel* labelSolde = new QLabel(QString::number(solde, 'f', 2) + " FCFA", carte);
     labelSolde->setStyleSheet(
-        QString("font-size: 16px; font-weight: bold; color: %1;")
+        QString("font-size: 22px; font-weight: bold; color: %1;")
             .arg(solde < 0 ? "#ef5350" : "#66bb6a")  // rouge si négatif, vert sinon
     );
     layout->addWidget(labelSolde);
-
-    carte->setStyleSheet(
-        "#carteCompte {"
-        "  background-color: #1b2a3b;"
-        "  border: 1px solid #1e3a5f;"
-        "  border-radius: 12px;"
-        "}"
-        "#carteCompte:hover {"
-        "  border: 1px solid #4fc3f7;"
-        "}"
-    );
 
     return carte;
 }
