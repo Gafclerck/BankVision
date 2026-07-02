@@ -61,14 +61,22 @@ private:
     QPushButton*    btnDemanderPret;
     QLabel*         labelSimulation;
     QComboBox*      comboComptePret;
+    // QWidget* pageComptes;
+    // // --- Widgets de la page Comptes ---
+    // QWidget*       zoneComptesPage;
+    // QPushButton*   btnNouveauCompte;
 
     // Construction
     QWidget* construireOngletDepot();
     QWidget* construireOngletRetrait();
     QWidget* construireOngletVirement();
     QWidget* construireOngletPret();
+    // void construirePageComptes();
+    // void rafraichirPageComptes();
+    // void chargerComptes();
 
     // Helpers
+    //QWidget* creerCarteCompte(const CompteBancaire& compte);
     void remplirComboComptes(QComboBox* combo);
     void afficherResultat(QLabel* label, const QString& msg, bool succes);
 };

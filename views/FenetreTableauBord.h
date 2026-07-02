@@ -22,7 +22,6 @@ public:
 private slots:
     void afficherDashboard();
     void afficherComptes();
-    void afficherOperations();
     void afficherStatistiques();
     void onDeconnexion();
     void onExportCSV();
@@ -41,7 +40,6 @@ private:
     QLabel*        labelNomClient;
     QPushButton*   btnDashboard;
     QPushButton*   btnComptes;
-    QPushButton*   btnOperations;
     QPushButton*   btnStatistiques;
     QPushButton*   btnDeconnexion;
 
@@ -50,8 +48,7 @@ private:
 
     // --- Écrans (pages du QStackedWidget) ---
     QWidget* pageDashboard;
-    QWidget* pageComptes;
-    QWidget* pageOperations;
+    QWidget* pageComptes;       // contient désormais aussi les Opérations
     QWidget* pageStatistiques;
 
     // --- Widgets du Dashboard ---

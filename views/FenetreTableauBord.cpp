@@ -1,6 +1,7 @@
 #include "FenetreTableauBord.h"
 #include "DialogueCreerCompte.h"
 #include "PageOperations.h"
+#include "FenetreConnexion.h"
 #include "FenetreStatistiques.h"
 #include "../data/DataManager.h"
 #include <QScrollArea>
@@ -50,24 +51,22 @@ void FenetreTableauBord::construireInterface() {
     // Créer les pages
     pageDashboard    = new QWidget();
     pageComptes      = new QWidget();
-    pageOperations   = new QWidget();
     pageStatistiques = new QWidget();
 
     construireDashboard();
-    construirePageComptes();
 
-    // Page Opérations — widget dédié
+    // Page Opérations — widget dédié, sera intégré DANS la page Comptes
     pageOpsWidget = new PageOperations(authController, this);
-    pageOperations = pageOpsWidget;
+
+    construirePageComptes(); // ajoute les cartes de comptes + pageOpsWidget
 
     // Page Statistiques — widget dédié assemblant les 4 widgets de visualisation
     pageStatsWidget  = new FenetreStatistiques(this);
     pageStatistiques = pageStatsWidget;
 
     stackedWidget->addWidget(pageDashboard);      // index 0
-    stackedWidget->addWidget(pageComptes);         // index 1
-    stackedWidget->addWidget(pageOperations);      // index 2
-    stackedWidget->addWidget(pageStatistiques);    // index 3
+    stackedWidget->addWidget(pageComptes);        // index 1 (Comptes + Opérations)
+    stackedWidget->addWidget(pageStatistiques);   // index 2
 
     layoutPrincipal->addWidget(panneauNav);
     layoutPrincipal->addWidget(stackedWidget, 1); // 1 = prend tout l'espace restant
@@ -103,12 +102,11 @@ void FenetreTableauBord::construireNavigation() {
     layoutNav->addSpacing(10);
 
     // Boutons de navigation
-    btnDashboard    = new QPushButton("  Dashboard",    this);
-    btnComptes      = new QPushButton("  Mes Comptes",  this);
-    btnOperations   = new QPushButton("  Opérations",   this);
-    btnStatistiques = new QPushButton("  Statistiques", this);
+    btnDashboard    = new QPushButton("  Dashboard",            this);
+    btnComptes      = new QPushButton("  Comptes & Opérations", this);
+    btnStatistiques = new QPushButton("  Statistiques",         this);
 
-    for (QPushButton* btn : {btnDashboard, btnComptes, btnOperations, btnStatistiques}) {
+    for (QPushButton* btn : {btnDashboard, btnComptes, btnStatistiques}) {
         btn->setObjectName("btnNav");
         btn->setFixedHeight(44);
         btn->setCursor(Qt::PointingHandCursor);
@@ -127,7 +125,6 @@ void FenetreTableauBord::construireNavigation() {
     // Connexions signaux → slots
     connect(btnDashboard,    &QPushButton::clicked, this, &FenetreTableauBord::afficherDashboard);
     connect(btnComptes,      &QPushButton::clicked, this, &FenetreTableauBord::afficherComptes);
-    connect(btnOperations,   &QPushButton::clicked, this, &FenetreTableauBord::afficherOperations);
     connect(btnStatistiques, &QPushButton::clicked, this, &FenetreTableauBord::afficherStatistiques);
     connect(btnDeconnexion,  &QPushButton::clicked, this, &FenetreTableauBord::onDeconnexion);
 }
@@ -199,16 +196,29 @@ void FenetreTableauBord::construirePageComptes() {
     entete->addWidget(btnNouveauCompte);
     layout->addLayout(entete);
 
-    // Zone scrollable des cartes
+    // Zone scrollable des cartes — hauteur fixe pour laisser la place aux
+    // opérations en dessous (sinon elle s'étirerait avec le stretch factor 1)
     QScrollArea* scroll = new QScrollArea();
     scroll->setWidgetResizable(true);
     scroll->setObjectName("scrollComptes");
+    scroll->setFixedHeight(150);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     zoneComptesPage = new QWidget();
     zoneComptesPage->setObjectName("zoneComptes");
     new QHBoxLayout(zoneComptesPage);
     scroll->setWidget(zoneComptesPage);
-    layout->addWidget(scroll, 1);
+    layout->addWidget(scroll);
+
+    // Séparateur visuel entre la liste des comptes et les opérations
+    QFrame* separateur = new QFrame(pageComptes);
+    separateur->setFrameShape(QFrame::HLine);
+    separateur->setObjectName("separateur");
+    layout->addWidget(separateur);
+
+    // Le widget Opérations (dépôt/retrait/virement/prêt) prend le reste de l'espace
+    layout->addWidget(pageOpsWidget, 1);
 
     connect(btnNouveauCompte, &QPushButton::clicked,
             this, &FenetreTableauBord::onNouveauCompte);
@@ -399,18 +409,13 @@ void FenetreTableauBord::afficherComptes() {
     stackedWidget->setCurrentWidget(pageComptes);
     mettreAJourBoutonActif(btnComptes);
     rafraichirPageComptes();
-}
-
-void FenetreTableauBord::afficherOperations() {
-    stackedWidget->setCurrentWidget(pageOperations);
-    mettreAJourBoutonActif(btnOperations);
     if (pageOpsWidget) pageOpsWidget->rafraichir();
 }
 
 void FenetreTableauBord::afficherStatistiques() {
     stackedWidget->setCurrentWidget(pageStatistiques);
     mettreAJourBoutonActif(btnStatistiques);
-    // Recharger les données à chaque visite — même pattern que afficherOperations()
+    // Recharger les données à chaque visite — même pattern que afficherComptes()
     if (pageStatsWidget)
         pageStatsWidget->rafraichir(authController->getCurrentUser().getId());
 }
@@ -418,7 +423,7 @@ void FenetreTableauBord::afficherStatistiques() {
 
 void FenetreTableauBord::mettreAJourBoutonActif(QPushButton* boutonActif) {
     // Retirer la propriété "actif" de tous les boutons
-    for (QPushButton* btn : {btnDashboard, btnComptes, btnOperations, btnStatistiques}) {
+    for (QPushButton* btn : {btnDashboard, btnComptes, btnStatistiques}) {
         btn->setProperty("actif", false);
         btn->style()->unpolish(btn);
         btn->style()->polish(btn);

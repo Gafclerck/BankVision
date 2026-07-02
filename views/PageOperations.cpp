@@ -17,7 +17,7 @@ PageOperations::PageOperations(AuthController* auth, QWidget* parent)
     QLabel* titre = new QLabel("Opérations Bancaires", this);
     titre->setObjectName("titrePage");
     layout->addWidget(titre);
-
+    //layout->addWidget(pageComptes)
     onglets = new QTabWidget(this);
     onglets->setObjectName("onglets");
     onglets->addTab(construireOngletDepot(),    "  Dépôt  ");

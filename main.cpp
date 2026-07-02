@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <iostream>
 #include <QDir>
 #include <QFile>
 #include <QDebug>
@@ -26,7 +27,12 @@ int main(int argc, char* argv[]) {
     }
 
     AuthController* ctrl = AuthController::getInstance();
-    ctrl->registerClient("AMADOU", "gafar", "clerck@gmail.com", "MZ-O1", "+221 34 34 5", "pass");
+    try{
+        ctrl->registerClient("AMADOU", "gafar", "clerck@gmail.com", "MZ-O1", "+221 34 34 5", "pass");
+    }
+    catch (int){
+        std::cout << "Insertion echoué ou gafar deja existant" << std::endl;
+    }
     FenetreConnexion fenetre(ctrl);
     fenetre.show();
 
