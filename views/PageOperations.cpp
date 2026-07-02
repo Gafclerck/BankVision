@@ -137,7 +137,15 @@ QWidget* PageOperations::construireOngletRetrait() {
     descRetrait = new QLineEdit(page);
     descRetrait->setPlaceholderText("Optionnel");
     form->addRow("Description :", descRetrait);
-
+    // --- Catégorie (pour les statistiques) ---
+    comboCategorie = new QComboBox(page);
+    comboCategorie->addItem("Alimentation",  static_cast<int>(CategorieTransaction::ALIMENTATION));
+    comboCategorie->addItem("Logement",      static_cast<int>(CategorieTransaction::LOGEMENT));
+    comboCategorie->addItem("Transport",     static_cast<int>(CategorieTransaction::TRANSPORT));
+    comboCategorie->addItem("Santé",         static_cast<int>(CategorieTransaction::SANTE));
+    comboCategorie->addItem("Loisirs",       static_cast<int>(CategorieTransaction::LOISIRS));
+    comboCategorie->addItem("Autre",         static_cast<int>(CategorieTransaction::AUTRE));
+    form->addRow("Catégorie :", comboCategorie);
     layout->addLayout(form);
     layout->addWidget(creerSeparateur());
 
@@ -290,11 +298,17 @@ void PageOperations::onDeposer() {
 }
 
 void PageOperations::onRetirer() {
-    QString iban = comboCompteRetrait->currentData().toString();
-    double montant = montantRetrait->value();
-    QString desc = descRetrait->text().trimmed();
+    QString iban      = comboCompteRetrait->currentData().toString();
+    double  montant   = montantRetrait->value();
+    QString desc      = descRetrait->text().trimmed();
 
-    ResultatOperation res = OperationController::getInstance()->retirer(iban, montant, desc);
+    CategorieTransaction categorie = static_cast<CategorieTransaction>(
+        comboCategorie->currentData().toInt()
+    );
+
+    ResultatOperation res = OperationController::getInstance()->retirer(
+        iban, montant, desc, categorie   // categorie transmise ici
+    );
 
     switch (res) {
         case ResultatOperation::Succes:

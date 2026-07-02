@@ -11,6 +11,7 @@
 #include "../controllers/OperationController.h"
 #include "../models/CompteBancaire.h"
 #include "PageOperations.h"
+#include "FenetreStatistiques.h"
 
 class FenetreTableauBord : public QMainWindow {
     Q_OBJECT
@@ -64,6 +65,9 @@ private:
 
     // --- Page Opérations ---
     PageOperations* pageOpsWidget = nullptr;
+
+    // --- Page Statistiques ---
+    FenetreStatistiques* pageStatsWidget = nullptr;
 
     // --- Construction ---
     void construireInterface();

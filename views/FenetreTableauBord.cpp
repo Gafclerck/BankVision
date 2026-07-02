@@ -1,6 +1,7 @@
 #include "FenetreTableauBord.h"
 #include "DialogueCreerCompte.h"
 #include "PageOperations.h"
+#include "FenetreStatistiques.h"
 #include "../data/DataManager.h"
 #include <QScrollArea>
 #include <QHeaderView>
@@ -59,7 +60,9 @@ void FenetreTableauBord::construireInterface() {
     pageOpsWidget = new PageOperations(authController, this);
     pageOperations = pageOpsWidget;
 
-    construirePageVide(pageStatistiques, "Statistiques");
+    // Page Statistiques — widget dédié assemblant les 4 widgets de visualisation
+    pageStatsWidget  = new FenetreStatistiques(this);
+    pageStatistiques = pageStatsWidget;
 
     stackedWidget->addWidget(pageDashboard);      // index 0
     stackedWidget->addWidget(pageComptes);         // index 1
@@ -407,7 +410,11 @@ void FenetreTableauBord::afficherOperations() {
 void FenetreTableauBord::afficherStatistiques() {
     stackedWidget->setCurrentWidget(pageStatistiques);
     mettreAJourBoutonActif(btnStatistiques);
+    // Recharger les données à chaque visite — même pattern que afficherOperations()
+    if (pageStatsWidget)
+        pageStatsWidget->rafraichir(authController->getCurrentUser().getId());
 }
+
 
 void FenetreTableauBord::mettreAJourBoutonActif(QPushButton* boutonActif) {
     // Retirer la propriété "actif" de tous les boutons

@@ -2,15 +2,22 @@
 #include <QString>
 #include <QDateTime>
 
-// Représente une opération sur un compte (dépôt, retrait, virement...).
-// Simple struct de données, sans logique : c'est exactement la définition
-// donnée par le cours (page 16), juste déplacée dans son propre fichier
-// pour respecter l'arborescence recommandée (page 15).
+enum class CategorieTransaction {
+    ALIMENTATION,
+    LOGEMENT,
+    TRANSPORT,
+    SANTE,
+    LOISIRS,
+    SALAIRE,
+    AUTRE
+};
+
 struct Transaction {
-    int id;
+    int id = 0;
     QDateTime date;
-    QString type;        // "depot", "retrait", "virement"
-    double montant;
-    double soldeApres;
+    QString type;// "depot", "retrait", "virement_sortant", etc.
+    double montant  = 0.0;
+    double soldeApres= 0.0;
     QString description;
+    CategorieTransaction categorie= CategorieTransaction::AUTRE;
 };

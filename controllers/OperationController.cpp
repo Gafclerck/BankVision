@@ -11,9 +11,6 @@ OperationController* OperationController::getInstance() {
 // ─── Helpers internes ─────────────────────────────────────────────────────────
 
 std::optional<CompteBancaire> OperationController::getCompte(const QString& iban) {
-    // On cherche le compte parmi tous les comptes du client connecté.
-    // DataManager ne fournit pas encore getCompteParIBAN — on itère.
-    // TODO : ajouter getCompteParIBAN dans DataManager pour éviter ce O(n).
     QVector<CompteBancaire> tous = DataManager::instance().getTousLesComptes();
     for (const CompteBancaire& c : tous)
         if (c.getIBAN() == iban) return c;
@@ -22,7 +19,8 @@ std::optional<CompteBancaire> OperationController::getCompte(const QString& iban
 
 bool OperationController::persisterOperation(const QString& iban, const QString& type,
                                               double montant, double soldeApres,
-                                              const QString& description) {
+                                              const QString& description,
+                                              CategorieTransaction categorie) {
     Transaction t;
     t.id          = 0;
     t.date        = QDateTime::currentDateTime();
@@ -30,6 +28,7 @@ bool OperationController::persisterOperation(const QString& iban, const QString&
     t.montant     = montant;
     t.soldeApres  = soldeApres;
     t.description = description;
+    t.categorie   = categorie;  // transmis depuis retirer() ou virer()
     return DataManager::instance().insertTransaction(t, iban)
         && DataManager::instance().updateSolde(iban, soldeApres);
 }
@@ -39,21 +38,21 @@ bool OperationController::persisterOperation(const QString& iban, const QString&
 ResultatOperation OperationController::deposer(const QString& iban, double montant,
                                                 const QString& description) {
     if (montant <= 0) return ResultatOperation::MontantInvalide;
-
     auto opt = getCompte(iban);
     if (!opt) return ResultatOperation::CompteIntrouvable;
     if (opt->getStatut() == StatutCompte::BLOQUE) return ResultatOperation::CompteBloque;
 
     double nouveauSolde = opt->getSolde() + montant;
     QString desc = description.isEmpty() ? "Dépôt" : description;
+    // Pas de categorie : AUTRE par défaut via la struct Transaction
     return persisterOperation(iban, "depot", montant, nouveauSolde, desc)
         ? ResultatOperation::Succes : ResultatOperation::ErreurBase;
 }
 
 ResultatOperation OperationController::retirer(const QString& iban, double montant,
-                                                const QString& description) {
+                                                const QString& description,
+                                                CategorieTransaction categorie) {
     if (montant <= 0) return ResultatOperation::MontantInvalide;
-
     auto opt = getCompte(iban);
     if (!opt) return ResultatOperation::CompteIntrouvable;
     if (opt->getStatut() == StatutCompte::BLOQUE) return ResultatOperation::CompteBloque;
@@ -61,14 +60,15 @@ ResultatOperation OperationController::retirer(const QString& iban, double monta
 
     double nouveauSolde = opt->getSolde() - montant;
     QString desc = description.isEmpty() ? "Retrait" : description;
-    return persisterOperation(iban, "retrait", montant, nouveauSolde, desc)
+    return persisterOperation(iban, "retrait", montant, nouveauSolde, desc, categorie)
         ? ResultatOperation::Succes : ResultatOperation::ErreurBase;
 }
 
 ResultatOperation OperationController::virer(const QString& ibanSource,
                                               const QString& ibanDest,
                                               double montant,
-                                              const QString& description) {
+                                              const QString& description,
+                                              CategorieTransaction categorie) {
     if (montant <= 0) return ResultatOperation::MontantInvalide;
     if (ibanSource == ibanDest) return ResultatOperation::MontantInvalide;
 
@@ -82,11 +82,12 @@ ResultatOperation OperationController::virer(const QString& ibanSource,
 
     QString desc = description.isEmpty() ? "Virement" : description;
 
-    // Débit source
+    // Débit source : catégorie transmise (dépense catégorisable)
     bool ok1 = persisterOperation(ibanSource, "virement_sortant", montant,
                                    source->getSolde() - montant,
-                                   desc + " → " + ibanDest.right(6));
-    // Crédit destination
+                                   desc + " → " + ibanDest.right(6),
+                                   categorie);
+    // Crédit destination : toujours AUTRE (recette, pas une dépense)
     bool ok2 = persisterOperation(ibanDest, "virement_entrant", montant,
                                    dest->getSolde() + montant,
                                    desc + " ← " + ibanSource.right(6));
@@ -105,15 +106,12 @@ SimulationPret OperationController::simulerPret(double montant,
     sim.dureesMois = dureeMois;
 
     double tauxMensuel = tauxAnnuel / 100.0 / 12.0;
-
     if (tauxMensuel == 0) {
         sim.mensualite = montant / dureeMois;
     } else {
-        // Formule standard d'amortissement
         double facteur = std::pow(1 + tauxMensuel, dureeMois);
         sim.mensualite = montant * (tauxMensuel * facteur) / (facteur - 1);
     }
-
     sim.coutTotal = sim.mensualite * dureeMois;
     return sim;
 }
@@ -123,13 +121,12 @@ ResultatOperation OperationController::demanderPret(const QString& iban,
                                                       double tauxAnnuel,
                                                       int dureeMois) {
     if (montant <= 0) return ResultatOperation::MontantInvalide;
-
     auto opt = getCompte(iban);
     if (!opt) return ResultatOperation::CompteIntrouvable;
 
-    // Créditer le montant du prêt sur le compte
     double nouveauSolde = opt->getSolde() + montant;
     QString desc = QString("Prêt %1 mois à %2%").arg(dureeMois).arg(tauxAnnuel);
+    // Pas de categorie : AUTRE par défaut
     return persisterOperation(iban, "pret", montant, nouveauSolde, desc)
         ? ResultatOperation::Succes : ResultatOperation::ErreurBase;
 }

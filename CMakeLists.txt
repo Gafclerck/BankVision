@@ -32,6 +32,8 @@ set(CONTROLLERS
     controllers/CompteController.cpp
     controllers/OperationController.h
     controllers/OperationController.cpp
+    controllers/StatController.h
+    controllers/StatController.cpp
 )
 
 set(VIEWS
@@ -39,10 +41,20 @@ set(VIEWS
     views/FenetreConnexion.cpp
     views/FenetreTableauBord.h
     views/FenetreTableauBord.cpp
+    views/FenetreStatistiques.h
+    views/FenetreStatistiques.cpp
     views/DialogueCreerCompte.h
     views/DialogueCreerCompte.cpp
     views/PageOperations.h
     views/PageOperations.cpp
+    views/widgets/GraphiqueSolde.h
+    views/widgets/GraphiqueSolde.cpp
+    views/widgets/CamembertDepenses.h
+    views/widgets/CamembertDepenses.cpp
+    views/widgets/HistogrammeRecettesDepenses.h
+    views/widgets/HistogrammeRecettesDepenses.cpp
+    views/widgets/IndicateurSolde.h
+    views/widgets/IndicateurSolde.cpp
 )
 
 qt_add_executable(BankVision

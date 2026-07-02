@@ -41,6 +41,7 @@ private:
     QComboBox*      comboCompteRetrait;
     QDoubleSpinBox* montantRetrait;
     QLineEdit*      descRetrait;
+    QComboBox*      comboCategorie;
     QPushButton*    btnRetirer;
     QLabel*         labelResultatRetrait;
 

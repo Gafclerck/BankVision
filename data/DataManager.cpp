@@ -2,6 +2,7 @@
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QVariant>
+#include <QDate>
 #include <QDebug>
 
 // ─── Singleton ────────────────────────────────────────────────────────────────
@@ -14,7 +15,6 @@ DataManager& DataManager::instance() {
 // ─── Initialisation ───────────────────────────────────────────────────────────
 
 bool DataManager::initialiser(const QString& cheminFichier) {
-    // Évite de recréer une connexion si elle existe déjà
     if (QSqlDatabase::contains("bankvision")) {
         db = QSqlDatabase::database("bankvision");
         return db.isOpen();
@@ -25,10 +25,7 @@ bool DataManager::initialiser(const QString& cheminFichier) {
         qCritical() << "Échec ouverture base :" << db.lastError().text();
         return false;
     }
-
-    // Active les clés étrangères (désactivées par défaut dans SQLite)
     QSqlQuery(db).exec("PRAGMA foreign_keys = ON");
-
     creerTablesSiNecessaire();
     return true;
 }
@@ -36,7 +33,6 @@ bool DataManager::initialiser(const QString& cheminFichier) {
 void DataManager::creerTablesSiNecessaire() {
     QSqlQuery q(db);
 
-    // Table clients — schéma validé avec toi
     q.exec("CREATE TABLE IF NOT EXISTS clients ("
            "id        INTEGER PRIMARY KEY AUTOINCREMENT,"
            "nom       VARCHAR(200),"
@@ -46,26 +42,29 @@ void DataManager::creerTablesSiNecessaire() {
            "telephone VARCHAR(50) UNIQUE,"
            "mdp_hash  TEXT)");
 
-    // Table comptes — liée à clients via id_client
     q.exec("CREATE TABLE IF NOT EXISTS comptes ("
            "id         INTEGER PRIMARY KEY AUTOINCREMENT,"
            "iban       VARCHAR(34) UNIQUE NOT NULL,"
-           "type       VARCHAR(20),"       // "courant","epargne","professionnel"
+           "type       VARCHAR(20),"
            "solde      REAL DEFAULT 0,"
            "statut     VARCHAR(10) DEFAULT 'actif',"
            "id_client  INTEGER NOT NULL,"
            "FOREIGN KEY (id_client) REFERENCES clients(id))");
 
-    // Table transactions — liée à comptes via iban
     q.exec("CREATE TABLE IF NOT EXISTS transactions ("
            "id          INTEGER PRIMARY KEY AUTOINCREMENT,"
            "iban_compte VARCHAR(34),"
-           "date        TEXT,"             // ISO 8601 : "2026-06-23T14:35:00"
-           "type        VARCHAR(20),"      // "depot","retrait","virement"
+           "date        TEXT,"
+           "type        VARCHAR(20),"
            "montant     REAL,"
            "solde_apres REAL,"
            "description TEXT,"
            "FOREIGN KEY (iban_compte) REFERENCES comptes(iban))");
+
+    // executer au premier lancement mais bug silencieux apres
+    QSqlQuery(db).exec(
+        "ALTER TABLE transactions ADD COLUMN categorie VARCHAR(20) DEFAULT 'autre'"
+    );
 }
 
 // ─── Conversions enum ↔ QString ───────────────────────────────────────────────
@@ -100,6 +99,29 @@ StatutCompte DataManager::stringVersStatutCompte(const QString& str) {
     return StatutCompte::ACTIF;
 }
 
+QString DataManager::categorieVersString(CategorieTransaction cat) {
+    switch (cat) {
+        case CategorieTransaction::ALIMENTATION: return "alimentation";
+        case CategorieTransaction::LOGEMENT:     return "logement";
+        case CategorieTransaction::TRANSPORT:    return "transport";
+        case CategorieTransaction::SANTE:        return "sante";
+        case CategorieTransaction::LOISIRS:      return "loisirs";
+        case CategorieTransaction::SALAIRE:      return "salaire";
+        case CategorieTransaction::AUTRE:        return "autre";
+    }
+    return "autre";
+}
+
+CategorieTransaction DataManager::stringVersCategorie(const QString& str) {
+    if (str == "alimentation") return CategorieTransaction::ALIMENTATION;
+    if (str == "logement")     return CategorieTransaction::LOGEMENT;
+    if (str == "transport")    return CategorieTransaction::TRANSPORT;
+    if (str == "sante")        return CategorieTransaction::SANTE;
+    if (str == "loisirs")      return CategorieTransaction::LOISIRS;
+    if (str == "salaire")      return CategorieTransaction::SALAIRE;
+    return CategorieTransaction::AUTRE;
+}
+
 // ─── Module Authentification ──────────────────────────────────────────────────
 
 std::optional<Client> DataManager::getClientByEmail(const QString& email) {
@@ -107,16 +129,10 @@ std::optional<Client> DataManager::getClientByEmail(const QString& email) {
     q.prepare("SELECT id, nom, prenom, email, adresse, telephone, mdp_hash "
               "FROM clients WHERE email = ?");
     q.addBindValue(email);
-
     if (!q.exec() || !q.next()) return std::nullopt;
-
     Client client(
-        q.value(1).toString(),  // nom
-        q.value(2).toString(),  // prenom
-        q.value(3).toString(),  // email
-        q.value(4).toString(),  // adresse
-        q.value(5).toString(),  // telephone
-        q.value(6).toString()   // passwordHash
+        q.value(1).toString(), q.value(2).toString(), q.value(3).toString(),
+        q.value(4).toString(), q.value(5).toString(), q.value(6).toString()
     );
     client.setId(q.value(0).toInt());
     return client;
@@ -132,7 +148,6 @@ bool DataManager::insertClient(const Client& client) {
     q.addBindValue(client.getAdresse());
     q.addBindValue(client.getTelephone());
     q.addBindValue(client.getPasswordHash());
-
     if (!q.exec()) {
         qWarning() << "insertClient échoué :" << q.lastError().text();
         return false;
@@ -145,7 +160,6 @@ bool DataManager::insertClient(const Client& client) {
 QVector<CompteBancaire> DataManager::getTousLesComptes() {
     QSqlQuery q(db);
     q.prepare("SELECT iban, type, solde, statut, id_client FROM comptes");
-
     QVector<CompteBancaire> comptes;
     if (!q.exec()) {
         qWarning() << "getTousLesComptes échoué :" << q.lastError().text();
@@ -167,18 +181,16 @@ QVector<CompteBancaire> DataManager::getComptesParClient(int idClient) {
     QSqlQuery q(db);
     q.prepare("SELECT iban, type, solde, statut FROM comptes WHERE id_client = ?");
     q.addBindValue(idClient);
-
     QVector<CompteBancaire> comptes;
     if (!q.exec()) {
         qWarning() << "getComptesParClient échoué :" << q.lastError().text();
         return comptes;
     }
-
     while (q.next()) {
         CompteBancaire compte(
-            q.value(0).toString(),                      // iban
-            stringVersTypeCompte(q.value(1).toString()), // type
-            q.value(2).toDouble()                        // solde
+            q.value(0).toString(),
+            stringVersTypeCompte(q.value(1).toString()),
+            q.value(2).toDouble()
         );
         compte.setIdClient(idClient);
         comptes.append(compte);
@@ -195,7 +207,6 @@ bool DataManager::insertCompte(const CompteBancaire& compte, int idClient) {
     q.addBindValue(compte.getSolde());
     q.addBindValue(statutCompteVersString(compte.getStatut()));
     q.addBindValue(idClient);
-
     if (!q.exec()) {
         qWarning() << "insertCompte échoué :" << q.lastError().text();
         return false;
@@ -215,20 +226,24 @@ bool DataManager::updateSolde(const QString& iban, double nouveauSolde) {
 
 bool DataManager::insertTransaction(const Transaction& t, const QString& iban) {
     QSqlQuery q(db);
-    q.prepare("INSERT INTO transactions (iban_compte, date, type, montant, solde_apres, description) "
-              "VALUES (?, ?, ?, ?, ?, ?)");
+    // categorie est maintenant inclus dans l'INSERT
+    q.prepare("INSERT INTO transactions "
+              "(iban_compte, date, type, montant, solde_apres, description, categorie) "
+              "VALUES (?, ?, ?, ?, ?, ?, ?)");
     q.addBindValue(iban);
     q.addBindValue(t.date.toString(Qt::ISODate));
     q.addBindValue(t.type);
     q.addBindValue(t.montant);
     q.addBindValue(t.soldeApres);
     q.addBindValue(t.description);
+    q.addBindValue(categorieVersString(t.categorie));
     return q.exec();
 }
 
 QVector<Transaction> DataManager::getTransactions(const QString& iban, int limite) {
     QSqlQuery q(db);
-    q.prepare("SELECT date, type, montant, solde_apres, description "
+    // Ajout de categorie en colonne 5 (index 5)
+    q.prepare("SELECT date, type, montant, solde_apres, description, categorie "
               "FROM transactions WHERE iban_compte = ? "
               "ORDER BY date DESC LIMIT ?");
     q.addBindValue(iban);
@@ -246,7 +261,136 @@ QVector<Transaction> DataManager::getTransactions(const QString& iban, int limit
         t.montant     = q.value(2).toDouble();
         t.soldeApres  = q.value(3).toDouble();
         t.description = q.value(4).toString();
+        t.categorie   = stringVersCategorie(q.value(5).toString());
         transactions.append(t);
     }
     return transactions;
+}
+
+// ─── Module Statistiques ──────────────────────────────────────────────────────
+
+QVector<double> DataManager::getSoldesMensuels(int idClient, int mois) {
+    // Pour chaque compte du client, on prend la dernière transaction de chaque mois
+    // (celle qui reflète le solde en fin de mois).
+    // On joint la table sur elle-même pour isoler la ligne à la date MAX par mois/compte.
+    QSqlQuery q(db);
+    q.prepare(
+        "SELECT t.iban_compte, strftime('%Y-%m', t.date) AS mois, t.solde_apres "
+        "FROM transactions t "
+        "INNER JOIN ("
+        "  SELECT iban_compte, strftime('%Y-%m', date) AS mois, MAX(date) AS max_date "
+        "  FROM transactions "
+        "  WHERE iban_compte IN (SELECT iban FROM comptes WHERE id_client = ?) "
+        "  GROUP BY iban_compte, strftime('%Y-%m', date)"
+        ") derniere ON t.iban_compte = derniere.iban_compte "
+        "          AND t.date = derniere.max_date "
+        "ORDER BY mois ASC"
+    );
+    q.addBindValue(idClient);
+
+    // Map : mois (YYYY-MM) → (iban → solde de fin de mois)
+    QMap<QString, QMap<QString, double>> soldesParMoisParCompte;
+    if (q.exec()) {
+        while (q.next()) {
+            QString iban    = q.value(0).toString();
+            QString moisStr = q.value(1).toString();
+            double  solde   = q.value(2).toDouble();
+            soldesParMoisParCompte[moisStr][iban] = solde;
+        }
+    }
+
+    // Construire la liste des N derniers mois au format "YYYY-MM"
+    QVector<QString> moisRecents;
+    QDate aujourd_hui = QDate::currentDate();
+    for (int i = mois - 1; i >= 0; --i)
+        moisRecents.append(aujourd_hui.addMonths(-i).toString("yyyy-MM"));
+
+    // Parcourir chaque mois dans l'ordre chronologique.
+    // On propage le dernier solde connu par compte pour les mois sans transaction
+    // (si le compte n'a eu aucune opération ce mois-là, son solde n'a pas changé).
+    QMap<QString, double> dernierSoldeConnu;  // iban → dernier solde connu
+    QVector<double> resultat;
+
+    for (const QString& m : moisRecents) {
+        if (soldesParMoisParCompte.contains(m)) {
+            // Mettre à jour avec les soldes réels de ce mois
+            const auto& soldesCeMois = soldesParMoisParCompte[m];
+            for (auto it = soldesCeMois.begin(); it != soldesCeMois.end(); ++it)
+                dernierSoldeConnu[it.key()] = it.value();
+        }
+        // Sommer tous les derniers soldes connus → solde total du client ce mois
+        double total = 0.0;
+        for (double s : dernierSoldeConnu) total += s;
+        resultat.append(total);
+    }
+
+    return resultat;
+}
+
+QMap<CategorieTransaction, double> DataManager::getRepartitionDepenses(int idClient) {
+    QSqlQuery q(db);
+    // Filtre sur type dépense uniquement — SALAIRE n'apparaîtra donc jamais ici
+    q.prepare(
+        "SELECT categorie, SUM(montant) "
+        "FROM transactions "
+        "WHERE iban_compte IN (SELECT iban FROM comptes WHERE id_client = ?) "
+        "AND type IN ('retrait', 'virement_sortant') "
+        "GROUP BY categorie"
+    );
+    q.addBindValue(idClient);
+
+    QMap<CategorieTransaction, double> resultat;
+    if (q.exec()) {
+        while (q.next()) {
+            CategorieTransaction cat = stringVersCategorie(q.value(0).toString());
+            resultat[cat] += q.value(1).toDouble();
+        }
+    }
+    return resultat;
+}
+
+QPair<double, double> DataManager::getRecettesDepenses(int idClient) {
+    QSqlQuery q(db);
+    // CASE WHEN inline : une seule passe sur la table pour les deux valeurs
+    q.prepare(
+        "SELECT "
+        "  SUM(CASE WHEN type IN ('depot','virement_entrant','pret') "
+        "      THEN montant ELSE 0 END), "
+        "  SUM(CASE WHEN type IN ('retrait','virement_sortant') "
+        "      THEN montant ELSE 0 END) "
+        "FROM transactions "
+        "WHERE iban_compte IN (SELECT iban FROM comptes WHERE id_client = ?)"
+    );
+    q.addBindValue(idClient);
+
+    if (q.exec() && q.next())
+        return { q.value(0).toDouble(), q.value(1).toDouble() };
+    return { 0.0, 0.0 };
+}
+
+IndicateursCles DataManager::getIndicateurs(int idClient) {
+    IndicateursCles indicateurs;
+
+    // Solde moyen et dépense max en une seule requête
+    QSqlQuery q(db);
+    q.prepare(
+        "SELECT AVG(solde_apres), "
+        "       MAX(CASE WHEN type IN ('retrait','virement_sortant') "
+        "           THEN montant ELSE 0 END) "
+        "FROM transactions "
+        "WHERE iban_compte IN (SELECT iban FROM comptes WHERE id_client = ?)"
+    );
+    q.addBindValue(idClient);
+
+    if (q.exec() && q.next()) {
+        indicateurs.soldeMoyen = q.value(0).toDouble();
+        indicateurs.depenseMax = q.value(1).toDouble();
+    }
+
+    // Taux d'épargne : réutilise getRecettesDepenses pour ne pas dupliquer la logique
+    auto [recettes, depenses] = getRecettesDepenses(idClient);
+    if (recettes > 0.0)
+        indicateurs.tauxEpargne = (recettes - depenses) / recettes * 100.0;
+
+    return indicateurs;
 }

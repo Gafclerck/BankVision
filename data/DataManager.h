@@ -2,9 +2,18 @@
 #include <QString>
 #include <QSqlDatabase>
 #include <QVector>
+#include <QMap>
+#include <QPair>
 #include <optional>
 #include "../models/Client.h"
 #include "../models/CompteBancaire.h"
+
+
+struct IndicateursCles {
+    double soldeMoyen  = 0.0;
+    double depenseMax  = 0.0;
+    double tauxEpargne = 0.0;
+};
 
 class DataManager {
 public:
@@ -25,6 +34,14 @@ public:
     bool insertTransaction(const Transaction& t, const QString& iban);
     QVector<Transaction> getTransactions(const QString& iban, int limite = 30);
 
+    // --- Module Statistiques ---
+    // Solde total du client (tous comptes) à la fin de chacun des N derniers mois
+    QVector<double> getSoldesMensuels(int idClient, int mois = 12);
+    // Somme des dépenses par catégorie (retrait + virement_sortant uniquement)
+    QMap<CategorieTransaction, double> getRepartitionDepenses(int idClient);
+    QPair<double, double> getRecettesDepenses(int idClient);
+    IndicateursCles getIndicateurs(int idClient);
+
 private:
     DataManager() = default;
     QSqlDatabase db;
@@ -35,4 +52,6 @@ private:
     static TypeCompte stringVersTypeCompte(const QString& str);
     static QString statutCompteVersString(StatutCompte statut);
     static StatutCompte stringVersStatutCompte(const QString& str);
+    static QString categorieVersString(CategorieTransaction cat);
+    static CategorieTransaction stringVersCategorie(const QString& str);
 };
