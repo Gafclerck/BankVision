@@ -65,6 +65,28 @@ void DataManager::creerTablesSiNecessaire() {
     QSqlQuery(db).exec(
         "ALTER TABLE transactions ADD COLUMN categorie VARCHAR(20) DEFAULT 'autre'"
     );
+
+    // Migration : ajoute is_admin sur clients si absent
+// Même pattern que la migration categorie — erreur silencieuse ignorée au 2ème lancement
+QSqlQuery(db).exec(
+    "ALTER TABLE clients ADD COLUMN is_admin INTEGER DEFAULT 0"
+);
+
+// Nouvelle table : demandes de prêt en attente de validation admin
+// Séparée de transactions : une demande a un cycle de vie propre
+// (en_attente → approuve/rejete) distinct des faits comptables définitifs
+q.exec("CREATE TABLE IF NOT EXISTS demandes_pret ("
+       "id         INTEGER PRIMARY KEY AUTOINCREMENT,"
+       "id_client  INTEGER NOT NULL,"
+       "iban       VARCHAR(34) NOT NULL,"
+       "montant    REAL,"
+       "taux       REAL,"
+       "duree_mois INTEGER,"
+       "statut     VARCHAR(15) DEFAULT 'en_attente',"
+       "date       TEXT,"
+       "FOREIGN KEY (id_client) REFERENCES clients(id),"
+       "FOREIGN KEY (iban) REFERENCES comptes(iban))"
+    );
 }
 
 // ─── Conversions enum ↔ QString ───────────────────────────────────────────────
@@ -126,15 +148,17 @@ CategorieTransaction DataManager::stringVersCategorie(const QString& str) {
 
 std::optional<Client> DataManager::getClientByEmail(const QString& email) {
     QSqlQuery q(db);
-    q.prepare("SELECT id, nom, prenom, email, adresse, telephone, mdp_hash "
+    q.prepare("SELECT id, nom, prenom, email, adresse, telephone, mdp_hash, is_admin "
               "FROM clients WHERE email = ?");
     q.addBindValue(email);
     if (!q.exec() || !q.next()) return std::nullopt;
+
     Client client(
         q.value(1).toString(), q.value(2).toString(), q.value(3).toString(),
         q.value(4).toString(), q.value(5).toString(), q.value(6).toString()
     );
     client.setId(q.value(0).toInt());
+    client.setIsAdmin(q.value(7).toBool());
     return client;
 }
 
@@ -393,4 +417,134 @@ IndicateursCles DataManager::getIndicateurs(int idClient) {
         indicateurs.tauxEpargne = (recettes - depenses) / recettes * 100.0;
 
     return indicateurs;
+}
+
+
+// ─── Module Administration ────────────────────────────────────────────────────
+
+QVector<Client> DataManager::getTousLesClients() {
+    QSqlQuery q(db);
+    q.prepare("SELECT id, nom, prenom, email, adresse, telephone, mdp_hash, is_admin "
+              "FROM clients ORDER BY nom ASC");
+
+    QVector<Client> clients;
+    if (!q.exec()) {
+        qWarning() << "getTousLesClients échoué :" << q.lastError().text();
+        return clients;
+    }
+    while (q.next()) {
+        Client c(
+            q.value(1).toString(), q.value(2).toString(), q.value(3).toString(),
+            q.value(4).toString(), q.value(5).toString(), q.value(6).toString()
+        );
+        c.setId(q.value(0).toInt());
+        c.setIsAdmin(q.value(7).toBool());
+        clients.append(c);
+    }
+    return clients;
+}
+
+bool DataManager::insertDemandePret(const DemandePret& d) {
+    QSqlQuery q(db);
+    q.prepare("INSERT INTO demandes_pret "
+              "(id_client, iban, montant, taux, duree_mois, statut, date) "
+              "VALUES (?, ?, ?, ?, ?, 'en_attente', ?)");
+    q.addBindValue(d.idClient);
+    q.addBindValue(d.iban);
+    q.addBindValue(d.montant);
+    q.addBindValue(d.taux);
+    q.addBindValue(d.dureeMois);
+    q.addBindValue(d.date.toString(Qt::ISODate));
+    if (!q.exec()) {
+        qWarning() << "insertDemandePret échoué :" << q.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+QVector<DemandePret> DataManager::getDemandesPretEnAttente() {
+    QSqlQuery q(db);
+    q.prepare("SELECT id, id_client, iban, montant, taux, duree_mois, statut, date "
+              "FROM demandes_pret WHERE statut = 'en_attente' ORDER BY date ASC");
+
+    QVector<DemandePret> demandes;
+    if (!q.exec()) {
+        qWarning() << "getDemandesPretEnAttente échoué :" << q.lastError().text();
+        return demandes;
+    }
+    while (q.next()) {
+        DemandePret d;
+        d.id        = q.value(0).toInt();
+        d.idClient  = q.value(1).toInt();
+        d.iban      = q.value(2).toString();
+        d.montant   = q.value(3).toDouble();
+        d.taux      = q.value(4).toDouble();
+        d.dureeMois = q.value(5).toInt();
+        d.statut    = q.value(6).toString();
+        d.date      = QDateTime::fromString(q.value(7).toString(), Qt::ISODate);
+        demandes.append(d);
+    }
+    return demandes;
+}
+
+bool DataManager::validerDemandePret(int id) {
+    // Étape 1 : récupérer les infos de la demande
+    QSqlQuery qSelect(db);
+    qSelect.prepare("SELECT iban, montant FROM demandes_pret WHERE id = ?");
+    qSelect.addBindValue(id);
+    if (!qSelect.exec() || !qSelect.next()) {
+        qWarning() << "validerDemandePret : demande introuvable id=" << id;
+        return false;
+    }
+    QString iban    = qSelect.value(0).toString();
+    double  montant = qSelect.value(1).toDouble();
+
+    // Étape 2 : récupérer le solde actuel du compte
+    QSqlQuery qSolde(db);
+    qSolde.prepare("SELECT solde FROM comptes WHERE iban = ?");
+    qSolde.addBindValue(iban);
+    if (!qSolde.exec() || !qSolde.next()) {
+        qWarning() << "validerDemandePret : compte introuvable iban=" << iban;
+        return false;
+    }
+    double soldeActuel  = qSolde.value(0).toDouble();
+    double nouveauSolde = soldeActuel + montant;
+
+    // Étape 3 : créditer le compte
+    QSqlQuery qUpdate(db);
+    qUpdate.prepare("UPDATE comptes SET solde = ? WHERE iban = ?");
+    qUpdate.addBindValue(nouveauSolde);
+    qUpdate.addBindValue(iban);
+    if (!qUpdate.exec()) {
+        qWarning() << "validerDemandePret : crédit échoué :" << qUpdate.lastError().text();
+        return false;
+    }
+
+    // Étape 4 : insérer la transaction dans l'historique
+    Transaction t;
+    t.date        = QDateTime::currentDateTime();
+    t.type        = "pret";
+    t.montant     = montant;
+    t.soldeApres  = nouveauSolde;
+    t.description = "Prêt approuvé par l'administration";
+    t.categorie   = CategorieTransaction::AUTRE;
+    if (!insertTransaction(t, iban)) return false;
+
+    // Étape 5 : marquer la demande comme approuvée
+    QSqlQuery qStatut(db);
+    qStatut.prepare("UPDATE demandes_pret SET statut = 'approuve' WHERE id = ?");
+    qStatut.addBindValue(id);
+    return qStatut.exec();
+}
+
+bool DataManager::rejeterDemandePret(int id) {
+    // Aucun crédit — on change uniquement le statut
+    QSqlQuery q(db);
+    q.prepare("UPDATE demandes_pret SET statut = 'rejete' WHERE id = ?");
+    q.addBindValue(id);
+    if (!q.exec()) {
+        qWarning() << "rejeterDemandePret échoué :" << q.lastError().text();
+        return false;
+    }
+    return true;
 }

@@ -8,8 +8,8 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Core Sql)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Core Sql)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Core Sql PrintSupport)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Core Sql PrintSupport)
 
 set(MODELES
     models/Client.h
@@ -34,6 +34,8 @@ set(CONTROLLERS
     controllers/OperationController.cpp
     controllers/StatController.h
     controllers/StatController.cpp
+    controllers/AdminController.h
+    controllers/AdminController.cpp
 )
 
 set(VIEWS
@@ -47,6 +49,8 @@ set(VIEWS
     views/DialogueCreerCompte.cpp
     views/PageOperations.h
     views/PageOperations.cpp
+    views/FenetreAdmin.h
+    views/FenetreAdmin.cpp
     views/widgets/GraphiqueSolde.h
     views/widgets/GraphiqueSolde.cpp
     views/widgets/CamembertDepenses.h
@@ -73,6 +77,7 @@ target_link_libraries(BankVision PRIVATE
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::Core
     Qt${QT_VERSION_MAJOR}::Sql
+    Qt${QT_VERSION_MAJOR}::PrintSupport
 )
 
 if(QT_VERSION_MAJOR EQUAL 6)

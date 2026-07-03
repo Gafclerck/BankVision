@@ -15,6 +15,19 @@ struct IndicateursCles {
     double tauxEpargne = 0.0;
 };
 
+// Représente une demande de prêt en attente de validation admin.
+// Cycle de vie : en_attente → approuve (compte crédité) ou rejete (rien)
+struct DemandePret {
+    int       id        = 0;
+    int       idClient  = 0;
+    QString   iban;
+    double    montant   = 0.0;
+    double    taux      = 0.0;
+    int       dureeMois = 0;
+    QString   statut;   // "en_attente", "approuve", "rejete"
+    QDateTime date;
+};
+
 class DataManager {
 public:
     static DataManager& instance();
@@ -41,6 +54,13 @@ public:
     QMap<CategorieTransaction, double> getRepartitionDepenses(int idClient);
     QPair<double, double> getRecettesDepenses(int idClient);
     IndicateursCles getIndicateurs(int idClient);
+
+    // --- Module Administration ---
+    QVector<Client>      getTousLesClients();
+    bool                 insertDemandePret(const DemandePret& d);
+    QVector<DemandePret> getDemandesPretEnAttente();
+    bool                 validerDemandePret(int id);   // crédite + statut approuve
+    bool                 rejeterDemandePret(int id);   // statut rejete uniquement
 
 private:
     DataManager() = default;

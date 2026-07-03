@@ -374,13 +374,13 @@ void PageOperations::onSimulerPret() {
     );
     labelSimulation->show();
 }
-
 void PageOperations::onDemanderPret() {
-    // Simulation d'abord pour afficher les chiffres
-    onSimulerPret();
+    onSimulerPret();  // afficher la simulation d'abord
 
     int rep = QMessageBox::question(this, "Confirmer la demande de prêt",
-        QString("Voulez-vous demander un prêt de %1 FCFA\nà %2% sur %3 mois ?")
+        QString("Voulez-vous soumettre une demande de prêt de %1 FCFA\n"
+                "à %2% sur %3 mois ?\n\n"
+                "⚠ La demande sera examinée par l'administration.")
             .arg(montantPret->value(), 0, 'f', 0)
             .arg(tauxPret->value())
             .arg(dureePret->value()),
@@ -393,10 +393,13 @@ void PageOperations::onDemanderPret() {
         iban, montantPret->value(), tauxPret->value(), dureePret->value());
 
     if (res == ResultatOperation::Succes) {
-        QMessageBox::information(this, "Prêt accordé",
-            "Votre demande a été acceptée.\nLe montant a été crédité sur votre compte.");
-        remplirComboComptes(comboComptePret);
+        // Message honnête : pas de crédit immédiat
+        QMessageBox::information(this, "Demande soumise",
+            "Votre demande de prêt a été soumise.\n"
+            "Elle sera examinée par l'administration et\n"
+            "le montant sera crédité après validation.");
     } else {
-        QMessageBox::critical(this, "Erreur", "Impossible de traiter la demande.");
+        QMessageBox::critical(this, "Erreur",
+            "Impossible de soumettre la demande. Réessayez.");
     }
 }

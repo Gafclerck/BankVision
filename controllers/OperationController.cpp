@@ -121,12 +121,22 @@ ResultatOperation OperationController::demanderPret(const QString& iban,
                                                       double tauxAnnuel,
                                                       int dureeMois) {
     if (montant <= 0) return ResultatOperation::MontantInvalide;
+
     auto opt = getCompte(iban);
     if (!opt) return ResultatOperation::CompteIntrouvable;
 
-    double nouveauSolde = opt->getSolde() + montant;
-    QString desc = QString("Prêt %1 mois à %2%").arg(dureeMois).arg(tauxAnnuel);
-    // Pas de categorie : AUTRE par défaut
-    return persisterOperation(iban, "pret", montant, nouveauSolde, desc)
-        ? ResultatOperation::Succes : ResultatOperation::ErreurBase;
+    // On n'insère plus dans transactions et on ne crédite plus le compte.
+    // On crée une demande en attente que l'admin devra valider ou rejeter.
+    DemandePret d;
+    d.idClient  = opt->getIdClient();
+    d.iban      = iban;
+    d.montant   = montant;
+    d.taux      = tauxAnnuel;
+    d.dureeMois = dureeMois;
+    d.date      = QDateTime::currentDateTime();
+    // statut "en_attente" est mis par défaut dans insertDemandePret()
+
+    return DataManager::instance().insertDemandePret(d)
+        ? ResultatOperation::Succes
+        : ResultatOperation::ErreurBase;
 }

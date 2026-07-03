@@ -1,5 +1,6 @@
 #include "FenetreConnexion.h"
 #include "FenetreTableauBord.h"
+#include "FenetreAdmin.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QApplication>
@@ -214,8 +215,15 @@ void FenetreConnexion::onBoutonConnexionClique() {
 
     switch (resultat) {
         case ResultatConnexion::Succes: {
-            FenetreTableauBord* tableau = new FenetreTableauBord(authController);
-            tableau->show();
+            if (authController->getCurrentUser().getIsAdmin()) {
+                // Compte admin → ouvrir le backoffice
+                FenetreAdmin* admin = new FenetreAdmin(authController);
+                admin->show();
+            } else {
+                // Compte client normal → ouvrir le tableau de bord
+                FenetreTableauBord* tableau = new FenetreTableauBord(authController);
+                tableau->show();
+            }
             this->close();
             break;
         }
