@@ -55,6 +55,8 @@ set(VIEWS
     views/widgets/HistogrammeRecettesDepenses.cpp
     views/widgets/IndicateurSolde.h
     views/widgets/IndicateurSolde.cpp
+    views/widgets/CarteCompte.h
+    views/widgets/CarteCompte.cpp
 )
 
 qt_add_executable(BankVision

@@ -3,6 +3,7 @@
 #include "PageOperations.h"
 #include "FenetreConnexion.h"
 #include "FenetreStatistiques.h"
+#include "widgets/CarteCompte.h"
 #include "../data/DataManager.h"
 #include <QScrollArea>
 #include <QHeaderView>
@@ -149,8 +150,9 @@ void FenetreTableauBord::construireDashboard() {
 
     zoneComptes = new QWidget();
     zoneComptes->setObjectName("zoneComptes");
-    // Layout horizontal : les cartes s'affichent côte à côte
-    new QHBoxLayout(zoneComptes);
+    QHBoxLayout* layoutCartesDash = new QHBoxLayout(zoneComptes);
+    layoutCartesDash->setSpacing(20);
+    layoutCartesDash->setContentsMargins(10, 10, 10, 10);
     scrollComptes->setWidget(zoneComptes);
     layout->addWidget(scrollComptes);
 
@@ -166,6 +168,8 @@ void FenetreTableauBord::construireDashboard() {
     tableTransactions->setEditTriggers(QAbstractItemView::NoEditTriggers); // lecture seule
     tableTransactions->setSelectionBehavior(QAbstractItemView::SelectRows);
     tableTransactions->setAlternatingRowColors(true);
+    tableTransactions->verticalHeader()->setDefaultSectionSize(44);
+    tableTransactions->setShowGrid(false);
     tableTransactions->verticalHeader()->setVisible(false);
     layout->addWidget(tableTransactions, 1);
 
@@ -201,13 +205,15 @@ void FenetreTableauBord::construirePageComptes() {
     QScrollArea* scroll = new QScrollArea();
     scroll->setWidgetResizable(true);
     scroll->setObjectName("scrollComptes");
-    scroll->setFixedHeight(150);
+    scroll->setFixedHeight(200);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     zoneComptesPage = new QWidget();
     zoneComptesPage->setObjectName("zoneComptes");
-    new QHBoxLayout(zoneComptesPage);
+    QHBoxLayout* layoutCartesPage = new QHBoxLayout(zoneComptesPage);
+    layoutCartesPage->setSpacing(20);
+    layoutCartesPage->setContentsMargins(10, 10, 10, 10);
     scroll->setWidget(zoneComptesPage);
     layout->addWidget(scroll);
 
@@ -247,11 +253,10 @@ void FenetreTableauBord::rafraichirPageComptes() {
         return;
     }
 
+    static_cast<QHBoxLayout*>(l)->addStretch();  // stretch avant
     for (const CompteBancaire& c : comptes)
         l->addWidget(creerCarteCompte(c));
-
-    // Empêche les cartes de s'étirer
-    static_cast<QHBoxLayout*>(l)->addStretch();
+    static_cast<QHBoxLayout*>(l)->addStretch();  // stretch après
 }
 
 void FenetreTableauBord::onNouveauCompte() {
@@ -319,11 +324,13 @@ void FenetreTableauBord::chargerComptes() {
         return;
     }
 
+    // Stretch avant : centre les cartes horizontalement
+    static_cast<QHBoxLayout*>(layoutZone)->addStretch();
     for (const CompteBancaire& compte : comptes) {
         layoutZone->addWidget(creerCarteCompte(compte));
     }
-
-    // Charger les transactions du premier compte par défaut
+    // Stretch après : symétrique, force le centrage
+    static_cast<QHBoxLayout*>(layoutZone)->addStretch();
     chargerTransactions(comptes.first().getIBAN());
 }
 
@@ -359,42 +366,9 @@ void FenetreTableauBord::chargerTransactions(const QString& iban) {
 }
 
 QWidget* FenetreTableauBord::creerCarteCompte(const CompteBancaire& compte) {
-    QWidget* carte = new QWidget();
-    carte->setObjectName("carteCompte");
-    carte->setFixedSize(200, 130);
-
-    QVBoxLayout* layout = new QVBoxLayout(carte);
-    layout->setContentsMargins(16, 12, 16, 12);
-
-    // Type de compte
-    QString typeStr;
-    switch (compte.getType()) {
-        case TypeCompte::COURANT:       typeStr = "Compte Courant"; break;
-        case TypeCompte::EPARGNE:       typeStr = "Compte Épargne"; break;
-        case TypeCompte::PROFESSIONNEL: typeStr = "Compte Pro";     break;
-    }
-    QLabel* labelType = new QLabel(typeStr, carte);
-    labelType->setStyleSheet("color: #90caf9; font-size: 18px;");
-    layout->addWidget(labelType);
-
-    // IBAN abrégé
-    QString ibanAbrege = compte.getIBAN().left(8) + "..." + compte.getIBAN().right(4);
-    QLabel* labelIban = new QLabel(ibanAbrege, carte);
-    labelIban->setStyleSheet("color: #546e7a; font-size: 18px;");
-    layout->addWidget(labelIban);
-
-    layout->addStretch();
-
-    // Solde avec couleur selon valeur
-    double solde = compte.getSolde();
-    QLabel* labelSolde = new QLabel(QString::number(solde, 'f', 2) + " FCFA", carte);
-    labelSolde->setStyleSheet(
-        QString("font-size: 22px; font-weight: bold; color: %1;")
-            .arg(solde < 0 ? "#ef5350" : "#66bb6a")  // rouge si négatif, vert sinon
-    );
-    layout->addWidget(labelSolde);
-
-    return carte;
+    QString nomPorteur = authController->getCurrentUser().getPrenom()
+                       + " " + authController->getCurrentUser().getNom();
+    return new CarteCompte(compte, nomPorteur, nullptr);
 }
 
 // ─── Slots de navigation ──────────────────────────────────────────────────────

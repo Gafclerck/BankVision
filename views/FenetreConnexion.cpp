@@ -9,12 +9,8 @@
 FenetreConnexion::FenetreConnexion(AuthController* controller, QWidget* parent)
     : QMainWindow(parent), authController(controller)
 {
-    // Ordre strict : d'abord construire les widgets, ensuite le style.
-    // Inverser cet ordre causerait des bugs visuels (style appliqué sur
-    // des widgets qui n'existent pas encore).
     construireInterface();
 
-    // Centrer la fenêtre à l'écran
     QScreen* ecran = QApplication::primaryScreen();
     QRect geometrie = ecran->availableGeometry();
     move(geometrie.center() - rect().center());
@@ -22,82 +18,162 @@ FenetreConnexion::FenetreConnexion(AuthController* controller, QWidget* parent)
 
 void FenetreConnexion::construireInterface() {
     setWindowTitle("BankVision — Connexion");
-    setMinimumSize(380, 480);
-    resize(420, 500);
+    setMinimumSize(480, 560);
+    resize(520, 600);
 
-    // Widget central — Qt exige un widget central pour QMainWindow
+    // ── Niveau 1 : widget central avec fond sombre ──
+    // On lui donne un objectName pour pouvoir le cibler en QSS
     QWidget* widgetCentral = new QWidget(this);
+    widgetCentral->setObjectName("fondConnexion");
+    widgetCentral->setStyleSheet(
+        "#fondConnexion { background-color: #070f1a; }"
+    );
     setCentralWidget(widgetCentral);
 
-    // Layout principal : empile les éléments verticalement
-    QVBoxLayout* layout = new QVBoxLayout(widgetCentral);
-    layout->setSpacing(16);
-    layout->setContentsMargins(50, 40, 50, 40);
+    // Layout centrant : pousse le panneau au centre horizontalement et verticalement
+    QVBoxLayout* layoutCentral = new QVBoxLayout(widgetCentral);
+    layoutCentral->setAlignment(Qt::AlignCenter);
+    layoutCentral->setContentsMargins(0, 0, 0, 0);
 
-    // --- Titre ---
-    labelTitre = new QLabel("BankVision", this);
+    // ── Niveau 2 : panneau (la "carte" de connexion) ──
+    QWidget* panneau = new QWidget(widgetCentral);
+    panneau->setFixedWidth(400);
+    // border-radius fonctionne sur QWidget uniquement si background-color est défini
+    panneau->setStyleSheet(
+        "QWidget {"
+        "  background-color: #0d1b2a;"
+        "  border: 1.5px solid #1e3554;"
+        "  border-radius: 18px;"
+        "}"
+        // Les enfants héritent du background — il faut les remettre à transparent
+        // pour qu'ils ne dessinent pas un rectangle blanc par-dessus le panneau
+        "QLabel { background: transparent; border: none; }"
+        "QLineEdit {"
+        "  background-color: #0a1628;"
+        "  border: 1.5px solid #1e3554;"
+        "  border-radius: 10px;"
+        "  color: #e8edf2;"
+        "  padding: 11px 14px;"
+        "  font-size: 14px;"
+        "}"
+        "QLineEdit:focus { border-color: #4fc3f7; background-color: #0f1e30; }"
+        "QPushButton#boutonConnexion {"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 #1e88e5, stop:1 #1565c0);"
+        "  color: white;"
+        "  border: none;"
+        "  border-radius: 10px;"
+        "  font-size: 15px;"
+        "  font-weight: 700;"
+        "  padding: 12px;"
+        "}"
+        "QPushButton#boutonConnexion:hover {"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 #42a5f5, stop:1 #1976d2);"
+        "}"
+        "QPushButton#boutonConnexion:disabled {"
+        "  background: #1a2e48;"
+        "  color: #3a5570;"
+        "}"
+    );
+
+    layoutCentral->addWidget(panneau);
+
+    // ── Layout interne du panneau ──
+    QVBoxLayout* layoutPanneau = new QVBoxLayout(panneau);
+    layoutPanneau->setSpacing(14);
+    layoutPanneau->setContentsMargins(40, 40, 40, 40);
+
+    // ── Logo ──
+    // "Bank" en blanc + "Vision" en bleu accent — différenciation visuelle
+    labelTitre = new QLabel(panneau);
     labelTitre->setObjectName("labelTitre");
+    labelTitre->setText(
+        "<span style='color:#e8edf2; font-size:30px; font-weight:800;'>Bank</span>"
+        "<span style='color:#4fc3f7; font-size:30px; font-weight:800;'>Vision</span>"
+    );
     labelTitre->setAlignment(Qt::AlignCenter);
-    layout->addWidget(labelTitre);
+    layoutPanneau->addWidget(labelTitre);
 
-    layout->addSpacing(20);
+    // Sous-titre discret
+    QLabel* labelSousTitre = new QLabel("Connectez-vous à votre espace", panneau);
+    labelSousTitre->setAlignment(Qt::AlignCenter);
+    labelSousTitre->setStyleSheet("color: #4a7090; font-size: 13px; border:none;");
+    layoutPanneau->addWidget(labelSousTitre);
 
-    // --- Champ Email ---
-    labelEmail = new QLabel("Email", this);
-    layout->addWidget(labelEmail);
+    layoutPanneau->addSpacing(10);
 
-    champEmail = new QLineEdit(this);
+    // ── Séparateur ──
+    QFrame* sep = new QFrame(panneau);
+    sep->setFrameShape(QFrame::HLine);
+    sep->setStyleSheet("background-color: #1a2e48; border: none; max-height: 1px;");
+    layoutPanneau->addWidget(sep);
+
+    layoutPanneau->addSpacing(6);
+
+    // ── Champ Email ──
+    labelEmail = new QLabel("Email", panneau);
+    labelEmail->setStyleSheet(
+        "color: #6a8aaa; font-size: 12px; font-weight: 600;"
+        "letter-spacing: 0.5px; border: none;"
+    );
+    layoutPanneau->addWidget(labelEmail);
+
+    champEmail = new QLineEdit(panneau);
     champEmail->setPlaceholderText("votre@email.com");
-    champEmail->setObjectName("champSaisie");
-    layout->addWidget(champEmail);
+    champEmail->setFixedHeight(44);
+    layoutPanneau->addWidget(champEmail);
 
-    // --- Champ Mot de passe ---
-    labelMotDePasse = new QLabel("Mot de passe", this);
-    layout->addWidget(labelMotDePasse);
+    // ── Champ Mot de passe ──
+    labelMotDePasse = new QLabel("Mot de passe", panneau);
+    labelMotDePasse->setStyleSheet(
+        "color: #6a8aaa; font-size: 12px; font-weight: 600;"
+        "letter-spacing: 0.5px; border: none;"
+    );
+    layoutPanneau->addWidget(labelMotDePasse);
 
-    champMotDePasse = new QLineEdit(this);
+    champMotDePasse = new QLineEdit(panneau);
     champMotDePasse->setPlaceholderText("••••••••");
-    champMotDePasse->setEchoMode(QLineEdit::Password); // masque la saisie
-    champMotDePasse->setObjectName("champSaisie");
-    layout->addWidget(champMotDePasse);
+    champMotDePasse->setEchoMode(QLineEdit::Password);
+    champMotDePasse->setFixedHeight(44);
+    layoutPanneau->addWidget(champMotDePasse);
 
-    // --- Label d'erreur (invisible par défaut) ---
-    labelErreur = new QLabel("", this);
+    // ── Label erreur ──
+    labelErreur = new QLabel("", panneau);
     labelErreur->setObjectName("labelErreur");
     labelErreur->setAlignment(Qt::AlignCenter);
     labelErreur->setWordWrap(true);
-    labelErreur->hide();  // caché jusqu'à ce qu'il y ait une erreur
-    layout->addWidget(labelErreur);
+    labelErreur->setStyleSheet(
+        "color: #ef5350; font-size: 13px; background-color: #1e0a0a;"
+        "border: 1.5px solid #4a1515; border-radius: 8px; padding: 8px 12px;"
+    );
+    labelErreur->hide();
+    layoutPanneau->addWidget(labelErreur);
 
-    // --- Animation de chargement ---
-    labelAnimation = new QLabel(this);
+    // ── Animation chargement ──
+    labelAnimation = new QLabel(panneau);
     labelAnimation->setAlignment(Qt::AlignCenter);
     labelAnimation->hide();
-    layout->addWidget(labelAnimation);
+    layoutPanneau->addWidget(labelAnimation);
 
-    // Tentative de chargement du GIF — si le fichier n'existe pas encore,
-    // on continue sans crasher (l'animation est un bonus visuel, pas
-    // une fonctionnalité critique).
-    animationChargement = new QMovie(":/resources/images/loading.gif", QByteArray(), this);
-    if (animationChargement->isValid()) {
+    animationChargement = new QMovie(
+        ":/resources/images/loading.gif", QByteArray(), this
+    );
+    if (animationChargement->isValid())
         labelAnimation->setMovie(animationChargement);
-    }
 
-    layout->addStretch();  // pousse le bouton vers le bas
+    layoutPanneau->addSpacing(6);
 
-    // --- Bouton de connexion ---
-    boutonConnexion = new QPushButton("Se connecter", this);
+    // ── Bouton Se connecter ──
+    boutonConnexion = new QPushButton("Se connecter", panneau);
     boutonConnexion->setObjectName("boutonConnexion");
-    boutonConnexion->setFixedHeight(45);
-    layout->addWidget(boutonConnexion);
+    boutonConnexion->setFixedHeight(46);
+    boutonConnexion->setCursor(Qt::PointingHandCursor);
+    layoutPanneau->addWidget(boutonConnexion);
 
-    // --- Connexions signaux → slots ---
-    // Clic sur le bouton
+    // ── Signaux ──
     connect(boutonConnexion, &QPushButton::clicked,
             this, &FenetreConnexion::onBoutonConnexionClique);
-
-    // Appui sur Entrée depuis le champ mot de passe (UX : évite d'avoir
-    // à cliquer le bouton avec la souris)
     connect(champMotDePasse, &QLineEdit::returnPressed,
             this, &FenetreConnexion::onBoutonConnexionClique);
 }
@@ -119,26 +195,20 @@ void FenetreConnexion::afficherAnimation(bool visible) {
 }
 
 void FenetreConnexion::onBoutonConnexionClique() {
-    // 1. Récupérer les valeurs saisies et les nettoyer
     QString email    = champEmail->text().trimmed();
     QString password = champMotDePasse->text();
 
-    // 2. Validation côté Vue : champs vides (évite un aller-retour inutile
-    //    vers le Controller pour quelque chose qu'on peut détecter ici)
     if (email.isEmpty() || password.isEmpty()) {
         afficherErreur("Veuillez remplir tous les champs.");
         return;
     }
 
-    // 3. Cacher le message d'erreur précédent et montrer l'animation
     labelErreur->hide();
     afficherAnimation(true);
-    boutonConnexion->setEnabled(false);  // évite les double-clics pendant le traitement
+    boutonConnexion->setEnabled(false);
 
-    // 4. Déléguer la logique au Controller — la Vue ne vérifie RIEN d'autre
     ResultatConnexion resultat = authController->login(email, password);
 
-    // 5. Traiter le résultat retourné par le Controller
     afficherAnimation(false);
     boutonConnexion->setEnabled(true);
 
@@ -149,13 +219,11 @@ void FenetreConnexion::onBoutonConnexionClique() {
             this->close();
             break;
         }
-
         case ResultatConnexion::IdentifiantsInvalides:
             afficherErreur("Email ou mot de passe incorrect.");
-            champMotDePasse->clear();  // effacer le mot de passe mal saisi
+            champMotDePasse->clear();
             champMotDePasse->setFocus();
             break;
-
         case ResultatConnexion::CompteVerrouille:
             afficherErreur("Compte temporairement verrouillé.\nRéessayez dans 5 minutes.");
             boutonConnexion->setEnabled(false);
