@@ -11,11 +11,6 @@ class CompteBancaire {
 public:
     CompteBancaire(const QString& iban, TypeCompte type, double soldeInitial = 0.0);
 
-    // Opérations
-    bool deposer(double montant, const QString& desc = "");
-    bool retirer(double montant, const QString& desc = "");
-    bool virer(CompteBancaire& dest, double montant);
-
     // Accesseurs
     double      getSolde()  const { return solde; }
     QString     getIBAN()   const { return iban; }
@@ -27,10 +22,6 @@ public:
     // Mutateurs (utilisés par DataManager après lecture en base)
     void setIdClient(int id) { idClient = id; }
 
-    // Statistiques
-    double          getSoldeMoyen(int jours = 30) const;
-    QVector<double> getSoldesMensuels(int mois = 12) const;
-
 private:
     QString      iban;
     double       solde;
@@ -38,7 +29,4 @@ private:
     StatutCompte statut;
     int          idClient = -1;
     QVector<Transaction> historique;
-
-    // Privée : appelée uniquement par deposer(), retirer(), virer()
-    void enregistrerTransaction(const QString& t, double m, const QString& d);
 };

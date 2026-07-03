@@ -548,3 +548,63 @@ bool DataManager::rejeterDemandePret(int id) {
     }
     return true;
 }
+
+QPair<double, double> DataManager::getRecettesDepensesMois(int idClient,
+                                                            int mois,
+                                                            int annee) {
+    // Construire le préfixe "YYYY-MM" pour filtrer avec strftime
+    QString prefixe = QString("%1-%2")
+                      .arg(annee)
+                      .arg(mois, 2, 10, QChar('0')); // "2026-01", "2026-12" etc.
+
+    QSqlQuery q(db);
+    q.prepare(
+        "SELECT "
+        "  SUM(CASE WHEN type IN ('depot','virement_entrant','pret') "
+        "      THEN montant ELSE 0 END), "
+        "  SUM(CASE WHEN type IN ('retrait','virement_sortant') "
+        "      THEN montant ELSE 0 END) "
+        "FROM transactions "
+        "WHERE iban_compte IN (SELECT iban FROM comptes WHERE id_client = ?) "
+        "AND strftime('%Y-%m', date) = ?"
+    );
+    q.addBindValue(idClient);
+    q.addBindValue(prefixe);
+
+    if (q.exec() && q.next())
+        return { q.value(0).toDouble(), q.value(1).toDouble() };
+    return { 0.0, 0.0 };
+}
+
+IndicateursCles DataManager::getIndicateursMois(int idClient, int mois, int annee) {
+    IndicateursCles indicateurs;
+
+    QString prefixe = QString("%1-%2")
+                      .arg(annee)
+                      .arg(mois, 2, 10, QChar('0'));
+
+    // Solde moyen et dépense max sur ce mois uniquement
+    QSqlQuery q(db);
+    q.prepare(
+        "SELECT AVG(solde_apres), "
+        "       MAX(CASE WHEN type IN ('retrait','virement_sortant') "
+        "           THEN montant ELSE 0 END) "
+        "FROM transactions "
+        "WHERE iban_compte IN (SELECT iban FROM comptes WHERE id_client = ?) "
+        "AND strftime('%Y-%m', date) = ?"
+    );
+    q.addBindValue(idClient);
+    q.addBindValue(prefixe);
+
+    if (q.exec() && q.next()) {
+        indicateurs.soldeMoyen = q.value(0).toDouble();
+        indicateurs.depenseMax = q.value(1).toDouble();
+    }
+
+    // Taux d'épargne calculé sur ce mois
+    auto [recettes, depenses] = getRecettesDepensesMois(idClient, mois, annee);
+    if (recettes > 0.0)
+        indicateurs.tauxEpargne = (recettes - depenses) / recettes * 100.0;
+
+    return indicateurs;
+}

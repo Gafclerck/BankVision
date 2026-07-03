@@ -249,7 +249,7 @@ QTableWidget {
     gridline-color: #0f1e30;
     outline: none;
     font-size: 14px;
-    alternate-background-color: #091828; 
+    alternate-background-color: #091828;
 }
 QTableWidget::item {
     padding: 9px 12px;
@@ -261,9 +261,7 @@ QTableWidget::item:selected {
     color: #e8edf2;
     border-radius: 4px;
 }
-/* QTableWidget::item:alternate {
-    background-color: #091828;
-} */
+
 QHeaderView {
     background-color: transparent;
 }

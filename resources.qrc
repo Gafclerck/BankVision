@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
         <file>resources/styles/style.qss</file>
+        <file>resources/images/loading.gif</file>
     </qresource>
 </RCC>

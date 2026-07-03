@@ -1,5 +1,6 @@
 #include "AdminController.h"
 #include <QPrinter>
+#include <QSqlQuery>
 #include <QTextDocument>
 #include <QDateTime>
 
@@ -39,10 +40,8 @@ bool AdminController::genererRapportPDF(int idClient, int mois, int annee,
         }
     }
 
-    // Indicateurs globaux du client
-    IndicateursCles indicateurs = DataManager::instance().getIndicateurs(idClient);
-    auto [recettes, depenses]   = DataManager::instance().getRecettesDepenses(idClient);
-
+    IndicateursCles indicateurs = DataManager::instance().getIndicateursMois(idClient, mois, annee);
+    auto [recettes, depenses] = DataManager::instance().getRecettesDepensesMois(idClient, mois, annee);
     // Noms de mois en français
     static const QStringList MOIS_FR = {
         "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -68,12 +67,14 @@ bool AdminController::genererRapportPDF(int idClient, int mois, int annee,
     // Séparateur
     html += "<hr style='border: 1px solid #ccc; margin: 20px 0;'>";
 
-    // Résumé des comptes
+    // Résumé des comptes avec solde à la fin du mois
     html += "<h3>Comptes</h3>";
     html += "<table width='100%' border='1' cellspacing='0' cellpadding='8' "
             "style='border-collapse: collapse; border-color: #ddd;'>";
     html += "<tr style='background-color: #e3f2fd;'>"
-            "<th>IBAN</th><th>Type</th><th>Solde</th></tr>";
+            "<th>IBAN</th><th>Type</th><th>Solde fin de mois</th></tr>";
+
+    QString prefixe = QString("%1-%2").arg(annee).arg(mois, 2, 10, QChar('0'));
 
     for (const CompteBancaire& c : comptes) {
         QString typeStr;
@@ -82,14 +83,28 @@ bool AdminController::genererRapportPDF(int idClient, int mois, int annee,
             case TypeCompte::EPARGNE:       typeStr = "Épargne";       break;
             case TypeCompte::PROFESSIONNEL: typeStr = "Professionnel"; break;
         }
+
+        // Solde à la fin du mois = solde_apres de la dernière transaction du mois
+        QSqlQuery qSolde(QSqlDatabase::database("bankvision"));
+        qSolde.prepare(
+            "SELECT solde_apres FROM transactions "
+            "WHERE iban_compte = ? AND strftime('%Y-%m', date) = ? "
+            "ORDER BY date DESC LIMIT 1"
+        );
+        qSolde.addBindValue(c.getIBAN());
+        qSolde.addBindValue(prefixe);
+
+        double soldeFin = c.getSolde(); // fallback : solde actuel si aucune transaction ce mois
+        if (qSolde.exec() && qSolde.next())
+            soldeFin = qSolde.value(0).toDouble();
+
         html += QString("<tr><td>%1</td><td>%2</td>"
                         "<td align='right'><b>%3 FCFA</b></td></tr>")
                 .arg(c.getIBAN())
                 .arg(typeStr)
-                .arg(c.getSolde(), 0, 'f', 2);
+                .arg(soldeFin, 0, 'f', 2);
     }
     html += "</table>";
-
     // Indicateurs
     html += "<h3 style='margin-top: 30px;'>Indicateurs clés</h3>";
     html += "<table width='100%' border='1' cellspacing='0' cellpadding='8' "
@@ -132,4 +147,8 @@ bool AdminController::genererRapportPDF(int idClient, int mois, int annee,
     doc.print(&printer);
 
     return true;
+}
+
+QVector<CompteBancaire> AdminController::getComptesClient(int idClient) {
+    return DataManager::instance().getComptesParClient(idClient);
 }

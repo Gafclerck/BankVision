@@ -137,8 +137,11 @@ void CarteCompte::dessinerDonnees(QPainter& p, int W, int H) {
     // ── Bas droite : solde ──
     double solde = compte.getSolde();
     QString soldeStr = QString("%1 FCFA").arg(solde, 0, 'f', 0);
-    p.setPen(Qt::white);
+
+    // Rouge si solde négatif, blanc sinon — spec 6.2.2
+    QColor couleurSolde = (solde < 0) ? QColor("#ef5350") : Qt::white;
+    p.setPen(couleurSolde);
     p.setFont(QFont("Segoe UI", 10, QFont::Bold));
     p.drawText(QRect(W / 2, H - 36, W / 2 - 14, 20),
-               Qt::AlignRight, soldeStr);
+    Qt::AlignRight, soldeStr);
 }

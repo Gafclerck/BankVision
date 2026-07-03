@@ -326,11 +326,10 @@ void PageOperations::onRetirer() {
             afficherResultat(labelResultatRetrait, "Erreur lors du retrait.", false);
     }
 }
-
 void PageOperations::onVirer() {
     QString ibanSource = comboCompteSource->currentData().toString();
     QString ibanDest   = champIbanDest->text().trimmed();
-    double montant     = montantVirement->value();
+    double  montant    = montantVirement->value();
     QString desc       = descVirement->text().trimmed();
 
     if (ibanDest.isEmpty()) {
@@ -338,6 +337,24 @@ void PageOperations::onVirer() {
         return;
     }
 
+    // ── Étape 1 : écran de confirmation ──
+    int confirmation = QMessageBox::question(
+        this,
+        "Confirmer le virement",
+        QString("Vous êtes sur le point d'effectuer un virement de\n\n"
+                "   %1 FCFA\n\n"
+                "vers le compte : %2\n\n"
+                "Confirmez-vous cette opération ?")
+            .arg(montant, 0, 'f', 2)
+            .arg(ibanDest),
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::No  // bouton par défaut : Non — sécurité
+    );
+
+    // L'utilisateur a annulé → on ne fait rien
+    if (confirmation != QMessageBox::Yes) return;
+
+    // ── Étape 2 : exécution du virement ──
     ResultatOperation res = OperationController::getInstance()->virer(
         ibanSource, ibanDest, montant, desc);
 

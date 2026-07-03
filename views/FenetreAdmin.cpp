@@ -8,6 +8,7 @@
 #include <QApplication>
 #include <QScreen>
 #include <QDate>
+#include <QVector>
 
 FenetreAdmin::FenetreAdmin(AuthController* auth, QWidget* parent)
     : QMainWindow(parent), authController(auth)
@@ -21,7 +22,7 @@ FenetreAdmin::FenetreAdmin(AuthController* auth, QWidget* parent)
 }
 
 void FenetreAdmin::construireInterface() {
-    setWindowTitle("BankVision — Administration");
+    setWindowTitle("BankVision - Administration");
     setMinimumSize(900, 600);
     resize(1100, 680);
 
@@ -233,8 +234,7 @@ void FenetreAdmin::chargerClients() {
         tableClients->setItem(ligne, 3, new QTableWidgetItem(c.getTelephone()));
 
         // Comptes du client : liste les IBANs
-        QVector<CompteBancaire> comptes =
-            DataManager::instance().getComptesParClient(c.getId());
+        QVector<CompteBancaire> comptes = AdminController::getInstance()->getComptesClient(c.getId());
         QStringList ibans;
         for (const CompteBancaire& compte : comptes)
             ibans.append(compte.getIBAN().right(6));

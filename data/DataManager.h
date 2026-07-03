@@ -61,6 +61,10 @@ public:
     QVector<DemandePret> getDemandesPretEnAttente();
     bool                 validerDemandePret(int id);   // crédite + statut approuve
     bool                 rejeterDemandePret(int id);   // statut rejete uniquement
+    // Recettes et dépenses filtrées sur un mois/année spécifique
+    QPair<double, double> getRecettesDepensesMois(int idClient, int mois, int annee);
+    // Indicateurs clés filtrés sur un mois/année spécifique
+    IndicateursCles getIndicateursMois(int idClient, int mois, int annee);
 
 private:
     DataManager() = default;
